@@ -57,9 +57,10 @@ export default function DeskGrid({
     }
   };
 
-  // Split desks into two rows
-  const row1 = desks.filter(d => d.desk_id <= 6);
-  const row2 = desks.filter(d => d.desk_id > 6);
+  // Organize desks into 6 vertical pairs
+  // Pair 1: desks 1,2 | Pair 2: desks 3,4 | Pair 3: desks 5,6
+  // Pair 4: desks 7,8 | Pair 5: desks 9,10 | Pair 6: desks 11,12
+  const getDesk = (id) => desks.find(d => d.desk_id === id) || { desk_id: id, is_available: true };
 
   const renderDesk = (desk) => {
     const status = getDeskStatus(desk);
@@ -106,6 +107,14 @@ export default function DeskGrid({
     );
   };
 
+  // Render a vertical pair of desks
+  const renderVerticalPair = (topDeskId, bottomDeskId) => (
+    <div className="flex flex-col gap-2">
+      {renderDesk(getDesk(topDeskId))}
+      {renderDesk(getDesk(bottomDeskId))}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       {/* Legend */}
@@ -132,31 +141,18 @@ export default function DeskGrid({
         </div>
       </div>
 
-      {/* Floor plan container */}
+      {/* Floor plan container - 6 vertical pairs in 2 rows of 3 */}
       <div className="bg-slate-100 rounded-3xl p-8 relative">
         {/* Entrance indicator */}
         <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-blue-500 text-white text-xs px-4 py-1 rounded-full font-bold">
           INGRESSO
         </div>
 
-        {/* Row 1 (Desks 1-6) */}
-        <div className="flex justify-center gap-2 mb-12">
-          {/* Pair 1 */}
-          <div className="flex gap-2">
-            {row1.slice(0, 2).map(renderDesk)}
-          </div>
-          {/* Separator */}
-          <div className="w-6" />
-          {/* Pair 2 */}
-          <div className="flex gap-2">
-            {row1.slice(2, 4).map(renderDesk)}
-          </div>
-          {/* Separator */}
-          <div className="w-6" />
-          {/* Pair 3 */}
-          <div className="flex gap-2">
-            {row1.slice(4, 6).map(renderDesk)}
-          </div>
+        {/* Row 1: 3 vertical pairs (desks 1-2, 3-4, 5-6) */}
+        <div className="flex justify-center gap-8 mb-8">
+          {renderVerticalPair(1, 2)}
+          {renderVerticalPair(3, 4)}
+          {renderVerticalPair(5, 6)}
         </div>
 
         {/* Walking space indicator */}
@@ -164,24 +160,11 @@ export default function DeskGrid({
           Corridoio
         </div>
 
-        {/* Row 2 (Desks 7-12) */}
-        <div className="flex justify-center gap-2">
-          {/* Pair 4 */}
-          <div className="flex gap-2">
-            {row2.slice(0, 2).map(renderDesk)}
-          </div>
-          {/* Separator */}
-          <div className="w-6" />
-          {/* Pair 5 */}
-          <div className="flex gap-2">
-            {row2.slice(2, 4).map(renderDesk)}
-          </div>
-          {/* Separator */}
-          <div className="w-6" />
-          {/* Pair 6 */}
-          <div className="flex gap-2">
-            {row2.slice(4, 6).map(renderDesk)}
-          </div>
+        {/* Row 2: 3 vertical pairs (desks 7-8, 9-10, 11-12) */}
+        <div className="flex justify-center gap-8">
+          {renderVerticalPair(7, 8)}
+          {renderVerticalPair(9, 10)}
+          {renderVerticalPair(11, 12)}
         </div>
       </div>
     </div>
