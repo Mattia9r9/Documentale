@@ -20,8 +20,12 @@
 
 /* Desk item styles */
 .desk-item {
-    @apply rounded-2xl p-4 flex flex-col items-center justify-center aspect-[4/3] 
+    @apply rounded-2xl flex flex-col items-center justify-center 
            transition-all duration-300 cursor-pointer font-bold text-lg;
+    width: 100px;
+    height: 80px;
+    min-width: 100px;
+    min-height: 80px;
 }
 
 .desk-available {
