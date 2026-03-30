@@ -1,0 +1,90 @@
+{
+  "theme": "light",
+  "archetype": "6 - Vibrant Play",
+  "design_philosophy": "Modern, fun, and frictionless. This is a coworking desk booking dashboard that uses a playful UI with vibrant colors, soft rounded corners, and a clean, spacious layout. It avoids feeling like a corporate spreadsheet and instead feels like a welcoming community app.",
+  "typography": {
+    "primary_font": "Nunito, sans-serif",
+    "secondary_font": "Nunito, sans-serif",
+    "headings": {
+      "font_family": "Nunito",
+      "weight": "800 (ExtraBold)",
+      "letter_spacing": "tracking-tight",
+      "h1": "text-4xl sm:text-5xl",
+      "h2": "text-2xl sm:text-3xl",
+      "h3": "text-xl sm:text-2xl",
+      "color": "text-slate-900"
+    },
+    "body": {
+      "font_family": "Nunito",
+      "weight": "500 (Medium) or 700 (Bold) for emphasis",
+      "size": "text-base",
+      "color": "text-slate-600"
+    }
+  },
+  "colors": {
+    "background": "bg-slate-50 (a very soft, cool off-white)",
+    "surface": "bg-white",
+    "primary": {
+      "default": "bg-blue-500",
+      "hover": "hover:bg-blue-600",
+      "text": "text-white"
+    },
+    "secondary": {
+      "default": "bg-yellow-400",
+      "hover": "hover:bg-yellow-500",
+      "text": "text-slate-900"
+    },
+    "desk_states": {
+      "available": "bg-emerald-400 hover:bg-emerald-500 text-white shadow-[0_4px_14px_0_rgba(52,211,153,0.39)]",
+      "occupied": "bg-rose-400 text-white cursor-not-allowed opacity-80",
+      "unavailable_admin": "bg-slate-200 text-slate-400 cursor-not-allowed diagonal-stripes",
+      "selected": "bg-indigo-500 text-white shadow-[0_4px_14px_0_rgba(99,102,241,0.39)] ring-4 ring-indigo-200"
+    },
+    "text": {
+      "main": "text-slate-900",
+      "muted": "text-slate-500"
+    },
+    "border": "border-slate-200"
+  },
+  "layout_and_spacing": {
+    "general": "Use generous spacing. p-6 or p-8 for cards. gap-6 or gap-8 for grids.",
+    "border_radius": "rounded-2xl or rounded-3xl for a soft, friendly look.",
+    "shadows": "shadow-xl shadow-slate-200/50 for floating elements. Soft and diffuse.",
+    "desk_grid_architecture": "The desks are arranged in 2 rows of 6 desks. They are grouped in pairs. So Row 1 has 3 pairs of desks, Row 2 has 3 pairs. Use CSS Grid: grid-cols-6 with custom gaps. Example: gap-x-2 between paired desks, and gap-x-8 between different pairs. gap-y-12 between the two rows to simulate walking space."
+  },
+  "components": {
+    "cards": "Solid white background, rounded-3xl, soft shadow, no hard borders. Internal padding p-8.",
+    "buttons": "Highly rounded (rounded-full), bold text, vibrant colors, transform hover:-translate-y-1 transition-all duration-200, active:translate-y-0. Include data-testid attributes.",
+    "desk_item": "A visual representation of a desk. Shape: slightly rectangular but very rounded (rounded-2xl), aspect ratio roughly 4:3. Must display desk number. Hover effect: slight scale up if available. Admin view: shows user avatar or name if occupied.",
+    "header": "Floating crystal glass header: sticky top-4 mx-4 rounded-full bg-white/80 backdrop-blur-xl shadow-sm border border-slate-100 z-50 px-6 py-3 flex justify-between items-center.",
+    "modals": "Use Shadcn Dialog but customize to have rounded-3xl, remove generic borders, and use a soft backdrop-blur-sm."
+  },
+  "motion": {
+    "hover": "Use scale-105 for interactive elements like available desks and buttons.",
+    "transitions": "transition-all duration-300 ease-out",
+    "page_load": "Staggered fade-in and slide-up for dashboard elements using framer-motion."
+  },
+  "media": {
+    "login_hero_image": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/a126fa31-4403-4f46-a2b7-9d6790e5ed37/images/4f660ad95dc62e72330cb4d6490b35f34b99521e4c4e39003bfd929f88cc1af1.png",
+      "description": "3D illustration of a vibrant, playful coworking space. Use this as half-page background on the login screen.",
+      "category": "hero"
+    },
+    "empty_state_image": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/a126fa31-4403-4f46-a2b7-9d6790e5ed37/images/2ced8bb7fcccfbc4b01c908dd48daec69ca06e94e58f4ac879c7fcda44bd65e3.png",
+      "description": "Cute, friendly empty state character for 'No bookings yet' or 'No users found'.",
+      "category": "illustration"
+    }
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "Use robust, stroke-2 icons. Size 20px or 24px."
+  },
+  "instructions_to_main_agent": {
+    "role_based_access": "Ensure the UI distinguishes between Admin and User roles. Admin sees who booked which desk, user only sees occupied/free.",
+    "admin_features": "1. Manage desk physical availability (toggle desk active/inactive). 2. Manage users (create/list). 3. View bookings map with user details visible on the desks.",
+    "user_features": "1. Login. 2. Select dates via a calendar component. 3. See desk layout updated based on selected dates. 4. Click a free desk to book it. 5. View their own past/future bookings.",
+    "desk_layout_implementation": "Render the 12 desks accurately as specified in layout_and_spacing. It should visually look like a floor plan. 2 rows, 6 columns. Group them in pairs visually using margins or grid layout.",
+    "testing": "MANDATORY: Add data-testid to all buttons, desk items, inputs, and tab triggers."
+  }
+}
