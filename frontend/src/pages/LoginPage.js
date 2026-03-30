@@ -1,0 +1,137 @@
+import React, { useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Loader2, LogIn } from 'lucide-react';
+
+export default function LoginPage() {
+  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    const result = await login(email, password);
+    
+    if (!result.success) {
+      setError(result.error);
+    }
+    
+    setLoading(false);
+  };
+
+  return (
+    <div className="login-split">
+      {/* Image Side */}
+      <div 
+        className="login-image-side"
+        style={{
+          backgroundImage: `url('https://static.prod-images.emergentagent.com/jobs/a126fa31-4403-4f46-a2b7-9d6790e5ed37/images/4f660ad95dc62e72330cb4d6490b35f34b99521e4c4e39003bfd929f88cc1af1.png')`,
+        }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20" />
+        <div className="absolute bottom-8 left-8 right-8 text-white">
+          <h1 className="text-4xl font-extrabold mb-2">CoWork Desk</h1>
+          <p className="text-lg opacity-90">Prenota la tua scrivania in modo semplice e veloce</p>
+        </div>
+      </div>
+
+      {/* Form Side */}
+      <div className="login-form-side bg-slate-50">
+        <div className="w-full max-w-md animate-fade-in-up">
+          <div className="card-floating">
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 bg-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <LogIn className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="text-3xl font-extrabold text-slate-900">Bentornato!</h2>
+              <p className="text-slate-500 mt-2">Accedi per prenotare la tua scrivania</p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {error && (
+                <div 
+                  data-testid="login-error"
+                  className="bg-rose-50 text-rose-600 px-4 py-3 rounded-xl text-sm font-medium"
+                >
+                  {error}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-slate-700 font-semibold">
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  data-testid="login-email-input"
+                  placeholder="nome@esempio.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="rounded-xl h-12 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-slate-700 font-semibold">
+                  Password
+                </Label>
+                <Input
+                  id="password"
+                  type="password"
+                  data-testid="login-password-input"
+                  placeholder="La tua password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="rounded-xl h-12 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <Button
+                type="submit"
+                data-testid="login-submit-btn"
+                disabled={loading}
+                className="w-full btn-primary h-12 text-lg"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Accesso in corso...
+                  </>
+                ) : (
+                  'Accedi'
+                )}
+              </Button>
+            </form>
+          </div>
+
+          <p className="text-center text-slate-500 mt-6 text-sm">
+            Contatta l'amministratore per ottenere le credenziali
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,70 +1,407 @@
-from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-import os
-import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
-
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+from bson import ObjectId
+import os
+import logging
+import bcrypt
+import jwt
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional
+from datetime import datetime, timezone, timedelta
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
+# JWT Configuration
+JWT_ALGORITHM = "HS256"
+
+def get_jwt_secret() -> str:
+    return os.environ["JWT_SECRET"]
+
+def hash_password(password: str) -> str:
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
+    return hashed.decode("utf-8")
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+
+def create_access_token(user_id: str, email: str) -> str:
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=60),
+        "type": "access"
+    }
+    return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
+
+def create_refresh_token(user_id: str) -> str:
+    payload = {
+        "sub": user_id,
+        "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        "type": "refresh"
+    }
+    return jwt.encode(payload, get_jwt_secret(), algorithm=JWT_ALGORITHM)
+
+# Auth helper
+async def get_current_user(request: Request) -> dict:
+    token = request.cookies.get("access_token")
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:]
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        payload = jwt.decode(token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "access":
+            raise HTTPException(status_code=401, detail="Invalid token type")
+        user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        user["id"] = str(user["_id"])
+        del user["_id"]
+        user.pop("password_hash", None)
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+async def get_admin_user(request: Request) -> dict:
+    user = await get_current_user(request)
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+# Create the main app
 app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# ===== MODELS =====
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: str
+    created_at: Optional[datetime] = None
+
+class DeskUpdate(BaseModel):
+    is_available: bool
+
+class BookingCreate(BaseModel):
+    desk_id: int
+    dates: List[str]  # List of dates in "YYYY-MM-DD" format
+
+class BookingResponse(BaseModel):
+    id: str
+    desk_id: int
+    user_id: str
+    user_name: Optional[str] = None
+    user_email: Optional[str] = None
+    date: str
+    created_at: datetime
+
+# ===== AUTH ROUTES =====
+
+@api_router.post("/auth/login")
+async def login(data: UserLogin, response: Response):
+    email = data.email.lower()
+    user = await db.users.find_one({"email": email})
     
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    if not user or not verify_password(data.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    user_id = str(user["_id"])
+    access_token = create_access_token(user_id, email)
+    refresh_token = create_refresh_token(user_id)
+    
+    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
+    
+    return {
+        "id": user_id,
+        "email": user["email"],
+        "name": user["name"],
+        "role": user["role"]
+    }
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+@api_router.post("/auth/logout")
+async def logout(response: Response):
+    response.delete_cookie(key="access_token", path="/")
+    response.delete_cookie(key="refresh_token", path="/")
+    return {"message": "Logged out successfully"}
 
-# Add your routes to the router instead of directly to app
+@api_router.get("/auth/me")
+async def get_me(request: Request):
+    user = await get_current_user(request)
+    return user
+
+@api_router.post("/auth/refresh")
+async def refresh_token(request: Request, response: Response):
+    refresh_token = request.cookies.get("refresh_token")
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="No refresh token")
+    
+    try:
+        payload = jwt.decode(refresh_token, get_jwt_secret(), algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "refresh":
+            raise HTTPException(status_code=401, detail="Invalid token type")
+        
+        user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        
+        user_id = str(user["_id"])
+        new_access_token = create_access_token(user_id, user["email"])
+        
+        response.set_cookie(key="access_token", value=new_access_token, httponly=True, secure=False, samesite="lax", max_age=3600, path="/")
+        
+        return {"message": "Token refreshed"}
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Refresh token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+# ===== ADMIN USER MANAGEMENT =====
+
+@api_router.post("/admin/users", response_model=UserResponse)
+async def create_user(data: UserCreate, request: Request):
+    await get_admin_user(request)
+    
+    email = data.email.lower()
+    existing = await db.users.find_one({"email": email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user_doc = {
+        "email": email,
+        "password_hash": hash_password(data.password),
+        "name": data.name,
+        "role": "user",
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    result = await db.users.insert_one(user_doc)
+    
+    return UserResponse(
+        id=str(result.inserted_id),
+        email=email,
+        name=data.name,
+        role="user",
+        created_at=user_doc["created_at"]
+    )
+
+@api_router.get("/admin/users", response_model=List[UserResponse])
+async def list_users(request: Request):
+    await get_admin_user(request)
+    
+    users = await db.users.find({}, {"password_hash": 0}).to_list(1000)
+    return [
+        UserResponse(
+            id=str(u["_id"]),
+            email=u["email"],
+            name=u["name"],
+            role=u["role"],
+            created_at=u.get("created_at")
+        )
+        for u in users
+    ]
+
+@api_router.delete("/admin/users/{user_id}")
+async def delete_user(user_id: str, request: Request):
+    admin = await get_admin_user(request)
+    
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+    
+    result = await db.users.delete_one({"_id": ObjectId(user_id)})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Also delete user's bookings
+    await db.bookings.delete_many({"user_id": user_id})
+    
+    return {"message": "User deleted"}
+
+# ===== DESK MANAGEMENT =====
+
+@api_router.get("/desks")
+async def get_desks():
+    desks = await db.desks.find({}, {"_id": 0}).to_list(20)
+    
+    # Initialize desks if not exist
+    if len(desks) == 0:
+        desk_docs = [
+            {"desk_id": i, "is_available": True}
+            for i in range(1, 13)
+        ]
+        await db.desks.insert_many(desk_docs)
+        desks = desk_docs
+    
+    return desks
+
+@api_router.put("/admin/desks/{desk_id}")
+async def update_desk_availability(desk_id: int, data: DeskUpdate, request: Request):
+    await get_admin_user(request)
+    
+    result = await db.desks.update_one(
+        {"desk_id": desk_id},
+        {"$set": {"is_available": data.is_available}},
+        upsert=True
+    )
+    
+    return {"desk_id": desk_id, "is_available": data.is_available}
+
+# ===== BOOKINGS =====
+
+@api_router.post("/bookings")
+async def create_booking(data: BookingCreate, request: Request):
+    user = await get_current_user(request)
+    
+    # Check if desk is available for booking
+    desk = await db.desks.find_one({"desk_id": data.desk_id})
+    if not desk or not desk.get("is_available", True):
+        raise HTTPException(status_code=400, detail="Desk is not available for booking")
+    
+    created_bookings = []
+    
+    for date_str in data.dates:
+        # Check if desk is already booked for this date
+        existing = await db.bookings.find_one({
+            "desk_id": data.desk_id,
+            "date": date_str
+        })
+        
+        if existing:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Desk {data.desk_id} is already booked for {date_str}"
+            )
+        
+        booking_doc = {
+            "desk_id": data.desk_id,
+            "user_id": user["id"],
+            "user_name": user["name"],
+            "user_email": user["email"],
+            "date": date_str,
+            "created_at": datetime.now(timezone.utc)
+        }
+        
+        result = await db.bookings.insert_one(booking_doc)
+        created_bookings.append({
+            "id": str(result.inserted_id),
+            "desk_id": data.desk_id,
+            "date": date_str
+        })
+    
+    return {"bookings": created_bookings}
+
+@api_router.get("/bookings")
+async def get_my_bookings(request: Request):
+    user = await get_current_user(request)
+    
+    bookings = await db.bookings.find({"user_id": user["id"]}).to_list(1000)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "desk_id": b["desk_id"],
+            "date": b["date"],
+            "created_at": b["created_at"].isoformat() if isinstance(b["created_at"], datetime) else b["created_at"]
+        }
+        for b in bookings
+    ]
+
+@api_router.get("/bookings/by-dates")
+async def get_bookings_by_dates(dates: str, request: Request):
+    """Get bookings for specific dates. dates is comma-separated list."""
+    user = await get_current_user(request)
+    
+    date_list = [d.strip() for d in dates.split(",")]
+    
+    bookings = await db.bookings.find({"date": {"$in": date_list}}).to_list(1000)
+    
+    # For regular users, hide who booked; for admin, show names
+    is_admin = user.get("role") == "admin"
+    
+    result = []
+    for b in bookings:
+        booking_data = {
+            "id": str(b["_id"]),
+            "desk_id": b["desk_id"],
+            "date": b["date"],
+            "is_mine": b["user_id"] == user["id"]
+        }
+        
+        if is_admin:
+            booking_data["user_name"] = b.get("user_name", "Unknown")
+            booking_data["user_email"] = b.get("user_email", "")
+        
+        result.append(booking_data)
+    
+    return result
+
+@api_router.delete("/bookings/{booking_id}")
+async def cancel_booking(booking_id: str, request: Request):
+    user = await get_current_user(request)
+    
+    booking = await db.bookings.find_one({"_id": ObjectId(booking_id)})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    
+    # Users can only delete their own bookings, admins can delete any
+    if booking["user_id"] != user["id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Cannot cancel this booking")
+    
+    await db.bookings.delete_one({"_id": ObjectId(booking_id)})
+    
+    return {"message": "Booking cancelled"}
+
+@api_router.get("/admin/bookings")
+async def get_all_bookings(request: Request):
+    await get_admin_user(request)
+    
+    bookings = await db.bookings.find({}).sort("date", -1).to_list(1000)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "desk_id": b["desk_id"],
+            "user_name": b.get("user_name", "Unknown"),
+            "user_email": b.get("user_email", ""),
+            "date": b["date"],
+            "created_at": b["created_at"].isoformat() if isinstance(b["created_at"], datetime) else b["created_at"]
+        }
+        for b in bookings
+    ]
+
+# ===== HEALTH CHECK =====
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+    return {"message": "Coworking Desk Booking API"}
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -72,7 +409,7 @@ app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=[os.environ.get("FRONTEND_URL", "http://localhost:3000")],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -83,6 +420,72 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# Startup event
+@app.on_event("startup")
+async def startup_event():
+    # Create indexes
+    await db.users.create_index("email", unique=True)
+    await db.bookings.create_index([("desk_id", 1), ("date", 1)])
+    
+    # Seed admin
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@example.com")
+    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
+    
+    existing = await db.users.find_one({"email": admin_email})
+    if existing is None:
+        hashed = hash_password(admin_password)
+        await db.users.insert_one({
+            "email": admin_email,
+            "password_hash": hashed,
+            "name": "Admin",
+            "role": "admin",
+            "created_at": datetime.now(timezone.utc)
+        })
+        logger.info(f"Admin user created: {admin_email}")
+    elif not verify_password(admin_password, existing["password_hash"]):
+        await db.users.update_one(
+            {"email": admin_email},
+            {"$set": {"password_hash": hash_password(admin_password)}}
+        )
+        logger.info("Admin password updated")
+    
+    # Initialize desks if not exist
+    desks_count = await db.desks.count_documents({})
+    if desks_count == 0:
+        desk_docs = [{"desk_id": i, "is_available": True} for i in range(1, 13)]
+        await db.desks.insert_many(desk_docs)
+        logger.info("Desks initialized")
+    
+    # Write credentials to memory
+    with open("/app/memory/test_credentials.md", "w") as f:
+        f.write(f"""# Test Credentials
+
+## Admin
+- Email: {admin_email}
+- Password: {admin_password}
+- Role: admin
+
+## Auth Endpoints
+- POST /api/auth/login
+- POST /api/auth/logout
+- GET /api/auth/me
+- POST /api/auth/refresh
+
+## Admin Endpoints
+- POST /api/admin/users
+- GET /api/admin/users
+- DELETE /api/admin/users/{{user_id}}
+- PUT /api/admin/desks/{{desk_id}}
+- GET /api/admin/bookings
+
+## User Endpoints
+- GET /api/desks
+- POST /api/bookings
+- GET /api/bookings
+- GET /api/bookings/by-dates?dates=2025-01-01,2025-01-02
+- DELETE /api/bookings/{{booking_id}}
+""")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

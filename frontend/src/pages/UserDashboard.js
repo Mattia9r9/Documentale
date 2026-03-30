@@ -1,0 +1,308 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import axios from 'axios';
+import { format, parseISO } from 'date-fns';
+import { it } from 'date-fns/locale';
+import { useAuth } from '../contexts/AuthContext';
+import Header from '../components/Header';
+import DeskGrid from '../components/DeskGrid';
+import { Calendar } from '../components/ui/calendar';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { toast } from 'sonner';
+import { CalendarDays, Loader2, Trash2, BookOpen } from 'lucide-react';
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+export default function UserDashboard() {
+  const { isAdmin } = useAuth();
+  const [desks, setDesks] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [myBookings, setMyBookings] = useState([]);
+  const [selectedDates, setSelectedDates] = useState([]);
+  const [selectedDesk, setSelectedDesk] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [bookingLoading, setBookingLoading] = useState(false);
+
+  const fetchDesks = useCallback(async () => {
+    try {
+      const { data } = await axios.get(`${API_URL}/api/desks`, { withCredentials: true });
+      setDesks(data);
+    } catch (e) {
+      toast.error('Errore nel caricamento delle scrivanie');
+    }
+  }, []);
+
+  const fetchMyBookings = useCallback(async () => {
+    try {
+      const { data } = await axios.get(`${API_URL}/api/bookings`, { withCredentials: true });
+      setMyBookings(data);
+    } catch (e) {
+      toast.error('Errore nel caricamento delle prenotazioni');
+    }
+  }, []);
+
+  const fetchBookingsForDates = useCallback(async (dates) => {
+    if (dates.length === 0) {
+      setBookings([]);
+      return;
+    }
+
+    try {
+      const dateStrings = dates.map(d => format(d, 'yyyy-MM-dd'));
+      const { data } = await axios.get(
+        `${API_URL}/api/bookings/by-dates?dates=${dateStrings.join(',')}`,
+        { withCredentials: true }
+      );
+      setBookings(data);
+    } catch (e) {
+      toast.error('Errore nel caricamento delle disponibilità');
+    }
+  }, []);
+
+  useEffect(() => {
+    const loadData = async () => {
+      setLoading(true);
+      await Promise.all([fetchDesks(), fetchMyBookings()]);
+      setLoading(false);
+    };
+    loadData();
+  }, [fetchDesks, fetchMyBookings]);
+
+  useEffect(() => {
+    fetchBookingsForDates(selectedDates);
+  }, [selectedDates, fetchBookingsForDates]);
+
+  const handleDateSelect = (dates) => {
+    setSelectedDates(dates || []);
+    setSelectedDesk(null);
+  };
+
+  const handleDeskClick = (deskId) => {
+    if (selectedDesk === deskId) {
+      setSelectedDesk(null);
+    } else {
+      setSelectedDesk(deskId);
+    }
+  };
+
+  const handleBooking = async () => {
+    if (!selectedDesk || selectedDates.length === 0) {
+      toast.error('Seleziona date e scrivania');
+      return;
+    }
+
+    setBookingLoading(true);
+    try {
+      const dateStrings = selectedDates.map(d => format(d, 'yyyy-MM-dd'));
+      await axios.post(
+        `${API_URL}/api/bookings`,
+        { desk_id: selectedDesk, dates: dateStrings },
+        { withCredentials: true }
+      );
+      
+      toast.success(`Scrivania ${selectedDesk} prenotata con successo!`);
+      setSelectedDesk(null);
+      setSelectedDates([]);
+      await Promise.all([fetchMyBookings(), fetchBookingsForDates([])]);
+    } catch (e) {
+      const errorMsg = e.response?.data?.detail || 'Errore nella prenotazione';
+      toast.error(errorMsg);
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  const handleCancelBooking = async (bookingId) => {
+    try {
+      await axios.delete(`${API_URL}/api/bookings/${bookingId}`, { withCredentials: true });
+      toast.success('Prenotazione cancellata');
+      await fetchMyBookings();
+    } catch (e) {
+      toast.error('Errore nella cancellazione');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Header />
+        <div className="flex items-center justify-center h-[calc(100vh-100px)]">
+          <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50" data-testid="user-dashboard">
+      <Header />
+      
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        <Tabs defaultValue="book" className="space-y-6">
+          <TabsList className="bg-white rounded-full p-1 shadow-sm">
+            <TabsTrigger 
+              value="book" 
+              data-testid="tab-book"
+              className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
+            >
+              <CalendarDays className="w-4 h-4 mr-2" />
+              Prenota
+            </TabsTrigger>
+            <TabsTrigger 
+              value="my-bookings" 
+              data-testid="tab-my-bookings"
+              className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
+            >
+              <BookOpen className="w-4 h-4 mr-2" />
+              Le mie prenotazioni
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="book" className="space-y-6 animate-fade-in-up">
+            <div className="grid lg:grid-cols-3 gap-6">
+              {/* Calendar */}
+              <Card className="card-floating lg:col-span-1">
+                <CardHeader>
+                  <CardTitle className="text-xl font-extrabold text-slate-900">
+                    Seleziona le date
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Calendar
+                    mode="multiple"
+                    selected={selectedDates}
+                    onSelect={handleDateSelect}
+                    locale={it}
+                    disabled={{ before: new Date() }}
+                    className="rounded-xl"
+                    data-testid="booking-calendar"
+                  />
+                  
+                  {selectedDates.length > 0 && (
+                    <div className="mt-4 p-3 bg-blue-50 rounded-xl">
+                      <p className="text-sm font-semibold text-blue-700">
+                        {selectedDates.length} {selectedDates.length === 1 ? 'giorno' : 'giorni'} selezionato/i
+                      </p>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {selectedDates.map(d => (
+                          <span 
+                            key={d.toISOString()} 
+                            className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full"
+                          >
+                            {format(d, 'dd MMM', { locale: it })}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Desk Grid */}
+              <Card className="card-floating lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="text-xl font-extrabold text-slate-900">
+                    Mappa delle scrivanie
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <DeskGrid
+                    desks={desks}
+                    bookings={bookings}
+                    selectedDesk={selectedDesk}
+                    onDeskClick={handleDeskClick}
+                    isAdmin={isAdmin}
+                    selectedDates={selectedDates}
+                  />
+                  
+                  {selectedDesk && selectedDates.length > 0 && (
+                    <div className="mt-6 p-4 bg-indigo-50 rounded-2xl flex items-center justify-between animate-fade-in-up">
+                      <div>
+                        <p className="font-bold text-indigo-900">
+                          Scrivania {selectedDesk} selezionata
+                        </p>
+                        <p className="text-sm text-indigo-600">
+                          Per {selectedDates.length} {selectedDates.length === 1 ? 'giorno' : 'giorni'}
+                        </p>
+                      </div>
+                      <Button
+                        onClick={handleBooking}
+                        disabled={bookingLoading}
+                        data-testid="confirm-booking-btn"
+                        className="btn-primary"
+                      >
+                        {bookingLoading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          'Conferma Prenotazione'
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="my-bookings" className="animate-fade-in-up">
+            <Card className="card-floating">
+              <CardHeader>
+                <CardTitle className="text-xl font-extrabold text-slate-900">
+                  Le tue prenotazioni
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {myBookings.length === 0 ? (
+                  <div className="text-center py-12">
+                    <img 
+                      src="https://static.prod-images.emergentagent.com/jobs/a126fa31-4403-4f46-a2b7-9d6790e5ed37/images/2ced8bb7fcccfbc4b01c908dd48daec69ca06e94e58f4ac879c7fcda44bd65e3.png"
+                      alt="Nessuna prenotazione"
+                      className="w-48 h-48 mx-auto mb-4 opacity-80"
+                    />
+                    <p className="text-slate-500 font-medium">
+                      Non hai ancora prenotazioni
+                    </p>
+                    <p className="text-slate-400 text-sm mt-1">
+                      Vai alla sezione "Prenota" per prenotare una scrivania
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {myBookings
+                      .sort((a, b) => a.date.localeCompare(b.date))
+                      .map((booking) => (
+                        <div
+                          key={booking.id}
+                          data-testid={`booking-${booking.id}`}
+                          className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4 flex justify-between items-center"
+                        >
+                          <div>
+                            <p className="font-bold text-slate-900">
+                              Scrivania {booking.desk_id}
+                            </p>
+                            <p className="text-sm text-slate-600">
+                              {format(parseISO(booking.date), 'EEEE d MMMM yyyy', { locale: it })}
+                            </p>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            data-testid={`cancel-booking-${booking.id}`}
+                            onClick={() => handleCancelBooking(booking.id)}
+                            className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}
