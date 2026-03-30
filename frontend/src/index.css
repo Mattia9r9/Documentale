@@ -112,17 +112,6 @@ code {
     margin-right: 1.5rem;
 }
 
-/* Diagonal stripes for unavailable desks */
-.diagonal-stripes {
-    background: repeating-linear-gradient(
-        45deg,
-        transparent,
-        transparent 5px,
-        rgba(0, 0, 0, 0.05) 5px,
-        rgba(0, 0, 0, 0.05) 10px
-    );
-}
-
 /* Custom scrollbar */
 ::-webkit-scrollbar {
     width: 8px;

@@ -127,7 +127,7 @@ export default function DeskGrid({
           <span className="text-slate-600">Selezionata</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-slate-200 diagonal-stripes" />
+          <div className="w-4 h-4 rounded bg-slate-200" style={{backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(148, 163, 184, 0.3) 2px, rgba(148, 163, 184, 0.3) 4px)'}} />
           <span className="text-slate-600">Non attiva</span>
         </div>
       </div>
