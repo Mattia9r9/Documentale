@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, eachDayOfInterval, isAfter, isBefore, startOfDay } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
@@ -19,10 +19,17 @@ export default function UserDashboard() {
   const [desks, setDesks] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [myBookings, setMyBookings] = useState([]);
-  const [selectedDates, setSelectedDates] = useState([]);
+  const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
   const [selectedDesk, setSelectedDesk] = useState(null);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+
+  // Convert date range to array of dates
+  const getSelectedDates = useCallback(() => {
+    if (!dateRange.from) return [];
+    if (!dateRange.to) return [dateRange.from];
+    return eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
+  }, [dateRange]);
 
   const fetchDesks = useCallback(async () => {
     try {
@@ -70,12 +77,13 @@ export default function UserDashboard() {
   }, [fetchDesks, fetchMyBookings]);
 
   useEffect(() => {
-    fetchBookingsForDates(selectedDates);
-  }, [selectedDates, fetchBookingsForDates]);
-
-  const handleDateSelect = (dates) => {
-    setSelectedDates(dates || []);
+    const dates = getSelectedDates();
+    fetchBookingsForDates(dates);
     setSelectedDesk(null);
+  }, [dateRange, fetchBookingsForDates, getSelectedDates]);
+
+  const handleDateSelect = (range) => {
+    setDateRange(range || { from: undefined, to: undefined });
   };
 
   const handleDeskClick = (deskId) => {
@@ -87,8 +95,9 @@ export default function UserDashboard() {
   };
 
   const handleBooking = async () => {
+    const selectedDates = getSelectedDates();
     if (!selectedDesk || selectedDates.length === 0) {
-      toast.error('Seleziona date e scrivania');
+      toast.error('Seleziona un periodo e una scrivania');
       return;
     }
 
@@ -103,7 +112,7 @@ export default function UserDashboard() {
       
       toast.success(`Scrivania ${selectedDesk} prenotata con successo!`);
       setSelectedDesk(null);
-      setSelectedDates([]);
+      setDateRange({ from: undefined, to: undefined });
       await Promise.all([fetchMyBookings(), fetchBookingsForDates([])]);
     } catch (e) {
       const errorMsg = e.response?.data?.detail || 'Errore nella prenotazione';
@@ -122,6 +131,9 @@ export default function UserDashboard() {
       toast.error('Errore nella cancellazione');
     }
   };
+
+  const selectedDates = getSelectedDates();
+  const today = startOfDay(new Date());
 
   if (loading) {
     return (
@@ -165,36 +177,42 @@ export default function UserDashboard() {
               <Card className="card-floating lg:col-span-1">
                 <CardHeader>
                   <CardTitle className="text-xl font-extrabold text-slate-900">
-                    Seleziona le date
+                    Seleziona il periodo
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Calendar
-                    mode="multiple"
-                    selected={selectedDates}
+                    mode="range"
+                    selected={dateRange}
                     onSelect={handleDateSelect}
                     locale={it}
-                    disabled={{ before: new Date() }}
+                    disabled={{ before: today }}
+                    numberOfMonths={1}
                     className="rounded-xl"
                     data-testid="booking-calendar"
                   />
                   
-                  {selectedDates.length > 0 && (
+                  {dateRange.from && (
                     <div className="mt-4 p-3 bg-blue-50 rounded-xl">
                       <p className="text-sm font-semibold text-blue-700">
-                        {selectedDates.length} {selectedDates.length === 1 ? 'giorno' : 'giorni'} selezionato/i
+                        Periodo selezionato:
                       </p>
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {selectedDates.map(d => (
-                          <span 
-                            key={d.toISOString()} 
-                            className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full"
-                          >
-                            {format(d, 'dd MMM', { locale: it })}
-                          </span>
-                        ))}
-                      </div>
+                      <p className="text-sm text-blue-600 mt-1">
+                        {format(dateRange.from, 'dd MMMM yyyy', { locale: it })}
+                        {dateRange.to && dateRange.to !== dateRange.from && (
+                          <> → {format(dateRange.to, 'dd MMMM yyyy', { locale: it })}</>
+                        )}
+                      </p>
+                      <p className="text-xs text-blue-500 mt-1">
+                        {selectedDates.length} {selectedDates.length === 1 ? 'giorno' : 'giorni'}
+                      </p>
                     </div>
+                  )}
+                  
+                  {!dateRange.from && (
+                    <p className="mt-4 text-sm text-slate-500 text-center">
+                      Clicca su una data di inizio, poi sulla data di fine
+                    </p>
                   )}
                 </CardContent>
               </Card>
@@ -223,7 +241,11 @@ export default function UserDashboard() {
                           Scrivania {selectedDesk} selezionata
                         </p>
                         <p className="text-sm text-indigo-600">
-                          Per {selectedDates.length} {selectedDates.length === 1 ? 'giorno' : 'giorni'}
+                          Dal {format(dateRange.from, 'dd/MM/yyyy', { locale: it })}
+                          {dateRange.to && dateRange.to !== dateRange.from && (
+                            <> al {format(dateRange.to, 'dd/MM/yyyy', { locale: it })}</>
+                          )}
+                          {' '}({selectedDates.length} {selectedDates.length === 1 ? 'giorno' : 'giorni'})
                         </p>
                       </div>
                       <Button
@@ -271,31 +293,45 @@ export default function UserDashboard() {
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {myBookings
                       .sort((a, b) => a.date.localeCompare(b.date))
-                      .map((booking) => (
-                        <div
-                          key={booking.id}
-                          data-testid={`booking-${booking.id}`}
-                          className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4 flex justify-between items-center"
-                        >
-                          <div>
-                            <p className="font-bold text-slate-900">
-                              Scrivania {booking.desk_id}
-                            </p>
-                            <p className="text-sm text-slate-600">
-                              {format(parseISO(booking.date), 'EEEE d MMMM yyyy', { locale: it })}
-                            </p>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            data-testid={`cancel-booking-${booking.id}`}
-                            onClick={() => handleCancelBooking(booking.id)}
-                            className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full"
+                      .map((booking) => {
+                        const bookingDate = parseISO(booking.date);
+                        const isPast = isBefore(bookingDate, today);
+                        
+                        return (
+                          <div
+                            key={booking.id}
+                            data-testid={`booking-${booking.id}`}
+                            className={`rounded-2xl p-4 flex justify-between items-center ${
+                              isPast 
+                                ? 'bg-slate-100' 
+                                : 'bg-gradient-to-br from-blue-50 to-indigo-50'
+                            }`}
                           >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      ))}
+                            <div>
+                              <p className={`font-bold ${isPast ? 'text-slate-500' : 'text-slate-900'}`}>
+                                Scrivania {booking.desk_id}
+                              </p>
+                              <p className={`text-sm ${isPast ? 'text-slate-400' : 'text-slate-600'}`}>
+                                {format(bookingDate, 'EEEE d MMMM yyyy', { locale: it })}
+                              </p>
+                              {isPast && (
+                                <span className="text-xs text-slate-400">Passata</span>
+                              )}
+                            </div>
+                            {!isPast && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                data-testid={`cancel-booking-${booking.id}`}
+                                onClick={() => handleCancelBooking(booking.id)}
+                                className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
                   </div>
                 )}
               </CardContent>

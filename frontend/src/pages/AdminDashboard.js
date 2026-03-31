@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, eachDayOfInterval, startOfDay } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
@@ -34,8 +34,15 @@ export default function AdminDashboard() {
   const [bookings, setBookings] = useState([]);
   const [allBookings, setAllBookings] = useState([]);
   const [users, setUsers] = useState([]);
-  const [selectedDates, setSelectedDates] = useState([]);
+  const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
   const [loading, setLoading] = useState(true);
+  
+  // Convert date range to array of dates
+  const getSelectedDates = useCallback(() => {
+    if (!dateRange.from) return [];
+    if (!dateRange.to) return [dateRange.from];
+    return eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
+  }, [dateRange]);
   
   // New user form
   const [newUserOpen, setNewUserOpen] = useState(false);
@@ -97,11 +104,12 @@ export default function AdminDashboard() {
   }, [fetchDesks, fetchUsers, fetchAllBookings]);
 
   useEffect(() => {
-    fetchBookingsForDates(selectedDates);
-  }, [selectedDates, fetchBookingsForDates]);
+    const dates = getSelectedDates();
+    fetchBookingsForDates(dates);
+  }, [dateRange, fetchBookingsForDates, getSelectedDates]);
 
-  const handleDateSelect = (dates) => {
-    setSelectedDates(dates || []);
+  const handleDateSelect = (range) => {
+    setDateRange(range || { from: undefined, to: undefined });
   };
 
   const handleDeskToggle = async (deskId, isAvailable) => {
@@ -221,18 +229,33 @@ export default function AdminDashboard() {
               <Card className="card-floating lg:col-span-1">
                 <CardHeader>
                   <CardTitle className="text-xl font-extrabold text-slate-900">
-                    Seleziona le date
+                    Seleziona il periodo
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Calendar
-                    mode="multiple"
-                    selected={selectedDates}
+                    mode="range"
+                    selected={dateRange}
                     onSelect={handleDateSelect}
                     locale={it}
+                    disabled={{ before: startOfDay(new Date()) }}
                     className="rounded-xl"
                     data-testid="admin-calendar"
                   />
+                  
+                  {dateRange.from && (
+                    <div className="mt-4 p-3 bg-blue-50 rounded-xl">
+                      <p className="text-sm font-semibold text-blue-700">
+                        Periodo selezionato:
+                      </p>
+                      <p className="text-sm text-blue-600 mt-1">
+                        {format(dateRange.from, 'dd MMMM yyyy', { locale: it })}
+                        {dateRange.to && dateRange.to !== dateRange.from && (
+                          <> → {format(dateRange.to, 'dd MMMM yyyy', { locale: it })}</>
+                        )}
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -249,7 +272,7 @@ export default function AdminDashboard() {
                     selectedDesk={null}
                     onDeskClick={() => {}}
                     isAdmin={isAdmin}
-                    selectedDates={selectedDates}
+                    selectedDates={getSelectedDates()}
                   />
                 </CardContent>
               </Card>

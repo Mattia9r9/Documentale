@@ -97,7 +97,7 @@ export default function DeskGrid({
         )}
         
         {status === 'available' && selectedDates.length === 0 && (
-          <span className="text-xs mt-1 opacity-70">Seleziona date</span>
+          <span className="text-xs mt-1 opacity-70"></span>
         )}
         
         {status === 'selected' && (
