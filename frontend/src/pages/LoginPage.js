@@ -45,7 +45,7 @@ export default function LoginPage() {
       <div 
         className="login-image-side"
         style={{
-          backgroundImage: `url('https://static.prod-images.emergentagent.com/jobs/a126fa31-4403-4f46-a2b7-9d6790e5ed37/images/4f660ad95dc62e72330cb4d6490b35f34b99521e4c4e39003bfd929f88cc1af1.png')`,
+          backgroundImage: `url('https://images.unsplash.com/photo-1626187777040-ffb7cb2c5450?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBjb3dvcmtpbmclMjBvZmZpY2UlMjB3b3Jrc3BhY2V8ZW58MHx8fHwxNzc0OTY5NzIzfDA&ixlib=rb-4.1.0&q=85')`,
         }}
       >
         <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20" />

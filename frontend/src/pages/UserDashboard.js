@@ -256,9 +256,9 @@ export default function UserDashboard() {
                 {myBookings.length === 0 ? (
                   <div className="text-center py-12">
                     <img 
-                      src="https://static.prod-images.emergentagent.com/jobs/a126fa31-4403-4f46-a2b7-9d6790e5ed37/images/2ced8bb7fcccfbc4b01c908dd48daec69ca06e94e58f4ac879c7fcda44bd65e3.png"
+                      src="https://images.unsplash.com/photo-1686563636216-02d5c3674816?crop=entropy&cs=srgb&fm=jpg&w=200&h=200&fit=crop"
                       alt="Nessuna prenotazione"
-                      className="w-48 h-48 mx-auto mb-4 opacity-80"
+                      className="w-48 h-48 mx-auto mb-4 opacity-80 rounded-2xl"
                     />
                     <p className="text-slate-500 font-medium">
                       Non hai ancora prenotazioni
