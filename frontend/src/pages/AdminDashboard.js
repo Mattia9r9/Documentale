@@ -35,6 +35,8 @@ export default function AdminDashboard() {
   const [allBookings, setAllBookings] = useState([]);
   const [users, setUsers] = useState([]);
   const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
+  const [selectedDesk, setSelectedDesk] = useState(null);
+  const [bookingLoading, setBookingLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   
   // Convert date range to array of dates
@@ -106,10 +108,47 @@ export default function AdminDashboard() {
   useEffect(() => {
     const dates = getSelectedDates();
     fetchBookingsForDates(dates);
+    setSelectedDesk(null);
   }, [dateRange, fetchBookingsForDates, getSelectedDates]);
 
   const handleDateSelect = (range) => {
     setDateRange(range || { from: undefined, to: undefined });
+  };
+
+  const handleDeskClick = (deskId) => {
+    if (selectedDesk === deskId) {
+      setSelectedDesk(null);
+    } else {
+      setSelectedDesk(deskId);
+    }
+  };
+
+  const handleAdminBooking = async () => {
+    const selectedDates = getSelectedDates();
+    if (!selectedDesk || selectedDates.length === 0) {
+      toast.error('Seleziona un periodo e una scrivania');
+      return;
+    }
+
+    setBookingLoading(true);
+    try {
+      const dateStrings = selectedDates.map(d => format(d, 'yyyy-MM-dd'));
+      await axios.post(
+        `${API_URL}/api/bookings`,
+        { desk_id: selectedDesk, dates: dateStrings },
+        { withCredentials: true }
+      );
+      
+      toast.success(`Scrivania ${selectedDesk} bloccata per ${selectedDates.length} giorni`);
+      setSelectedDesk(null);
+      setDateRange({ from: undefined, to: undefined });
+      await Promise.all([fetchAllBookings(), fetchBookingsForDates([])]);
+    } catch (e) {
+      const errorMsg = e.response?.data?.detail || 'Errore nel blocco della scrivania';
+      toast.error(errorMsg);
+    } finally {
+      setBookingLoading(false);
+    }
   };
 
   const handleDeskToggle = async (deskId, isAvailable) => {
@@ -269,11 +308,40 @@ export default function AdminDashboard() {
                   <DeskGrid
                     desks={desks}
                     bookings={bookings}
-                    selectedDesk={null}
-                    onDeskClick={() => {}}
+                    selectedDesk={selectedDesk}
+                    onDeskClick={handleDeskClick}
                     isAdmin={isAdmin}
                     selectedDates={getSelectedDates()}
                   />
+                  
+                  {selectedDesk && getSelectedDates().length > 0 && (
+                    <div className="mt-6 p-4 bg-yellow-50 rounded-2xl flex items-center justify-between animate-fade-in-up">
+                      <div>
+                        <p className="font-bold text-yellow-900">
+                          Blocca Scrivania {selectedDesk}
+                        </p>
+                        <p className="text-sm text-yellow-700">
+                          Dal {format(dateRange.from, 'dd/MM/yyyy', { locale: it })}
+                          {dateRange.to && dateRange.to !== dateRange.from && (
+                            <> al {format(dateRange.to, 'dd/MM/yyyy', { locale: it })}</>
+                          )}
+                          {' '}({getSelectedDates().length} {getSelectedDates().length === 1 ? 'giorno' : 'giorni'})
+                        </p>
+                      </div>
+                      <Button
+                        onClick={handleAdminBooking}
+                        disabled={bookingLoading}
+                        data-testid="admin-block-desk-btn"
+                        className="bg-yellow-500 hover:bg-yellow-600 text-white rounded-full px-6 py-3 font-bold"
+                      >
+                        {bookingLoading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          'Blocca Scrivania'
+                        )}
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

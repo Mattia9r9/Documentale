@@ -101,7 +101,7 @@ export default function DeskGrid({
         )}
         
         {status === 'selected' && (
-          <span className="text-xs mt-1">Selezionata</span>
+          <span className="text-xs mt-1"></span>
         )}
       </div>
     );
