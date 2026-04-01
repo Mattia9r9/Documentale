@@ -70,3 +70,10 @@
 .login-form-side {
     @apply w-full lg:w-1/2 flex items-center justify-center p-8;
 }
+
+/* Vertical text for room labels */
+.writing-mode-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+}
