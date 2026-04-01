@@ -143,13 +143,13 @@ export default function DeskGrid({
 
       {/* Floor plan container - 6 vertical pairs in 2 rows of 3 */}
       <div className="bg-slate-100 rounded-3xl p-8 relative">
-        {/* Entrance indicator - LEFT */}
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 bg-blue-500 text-white text-xs px-3 py-2 rounded-full font-bold writing-mode-vertical">
+        {/* Entrance indicator - LEFT BOTTOM */}
+        <div className="absolute left-0 bottom-8 -translate-x-1/2 bg-blue-500 text-white text-xs px-3 py-2 rounded-full font-bold writing-mode-vertical">
           INGRESSO
         </div>
         
-        {/* Windows indicator - RIGHT */}
-        <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 bg-sky-400 text-white text-xs px-3 py-2 rounded-full font-bold writing-mode-vertical">
+        {/* Windows indicator - RIGHT FULL HEIGHT */}
+        <div className="absolute right-0 top-4 bottom-4 translate-x-1/2 bg-sky-400 text-white text-xs px-2 rounded-full font-bold flex items-center justify-center writing-mode-vertical">
           FINESTRE
         </div>
 
