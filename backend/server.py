@@ -217,7 +217,7 @@ async def create_user(data: UserCreate, request: Request):
 async def list_users(request: Request):
     await get_admin_user(request)
     
-    users = await db.users.find({}, {"password_hash": 0}).to_list(1000)
+    users = await db.users.find({}, {"password_hash": 0}).limit(100).to_list(100)
     return [
         UserResponse(
             id=str(u["_id"]),
@@ -322,7 +322,7 @@ async def create_booking(data: BookingCreate, request: Request):
 async def get_my_bookings(request: Request):
     user = await get_current_user(request)
     
-    bookings = await db.bookings.find({"user_id": user["id"]}).to_list(1000)
+    bookings = await db.bookings.find({"user_id": user["id"]}).limit(500).to_list(500)
     
     return [
         {
@@ -383,7 +383,7 @@ async def cancel_booking(booking_id: str, request: Request):
 async def get_all_bookings(request: Request):
     await get_admin_user(request)
     
-    bookings = await db.bookings.find({}).sort("date", -1).to_list(1000)
+    bookings = await db.bookings.find({}).sort("date", -1).limit(500).to_list(500)
     
     return [
         {
