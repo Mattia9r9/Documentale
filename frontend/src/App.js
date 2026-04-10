@@ -5,6 +5,7 @@ import { Toaster } from './components/ui/sonner';
 import LoginPage from './pages/LoginPage';
 import UserDashboard from './pages/UserDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import MeetingRoomPage from './pages/MeetingRoomPage';
 import { Loader2 } from 'lucide-react';
 import './App.css';
 
@@ -51,6 +52,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <DashboardRouter />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/meeting-room" 
+        element={
+          <ProtectedRoute>
+            <MeetingRoomPage />
           </ProtectedRoute>
         } 
       />

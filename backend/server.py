@@ -403,6 +403,195 @@ async def get_all_bookings(request: Request):
 async def root():
     return {"message": "Coworking Desk Booking API"}
 
+# ===== MEETING ROOM BOOKINGS =====
+
+class MeetingRoomBookingCreate(BaseModel):
+    date: str  # YYYY-MM-DD
+    start_hour: int  # 0-23
+    end_hour: int  # 1-24
+    title: str
+    description: Optional[str] = ""
+
+class MeetingRoomBookingResponse(BaseModel):
+    id: str
+    date: str
+    start_hour: int
+    end_hour: int
+    title: str
+    description: str
+    user_id: str
+    user_name: str
+    user_email: str
+    created_at: datetime
+
+@api_router.post("/meeting-room/bookings")
+async def create_meeting_room_booking(data: MeetingRoomBookingCreate, request: Request):
+    user = await get_current_user(request)
+    
+    # Validate hours
+    if data.start_hour < 0 or data.start_hour > 23:
+        raise HTTPException(status_code=400, detail="Ora di inizio non valida (0-23)")
+    if data.end_hour < 1 or data.end_hour > 24:
+        raise HTTPException(status_code=400, detail="Ora di fine non valida (1-24)")
+    if data.end_hour <= data.start_hour:
+        raise HTTPException(status_code=400, detail="L'ora di fine deve essere dopo l'ora di inizio")
+    
+    # Check for overlapping bookings
+    existing = await db.meeting_room_bookings.find({
+        "date": data.date,
+        "$or": [
+            {"start_hour": {"$lt": data.end_hour, "$gte": data.start_hour}},
+            {"end_hour": {"$gt": data.start_hour, "$lte": data.end_hour}},
+            {"$and": [{"start_hour": {"$lte": data.start_hour}}, {"end_hour": {"$gte": data.end_hour}}]}
+        ]
+    }).to_list(10)
+    
+    if existing:
+        raise HTTPException(status_code=400, detail="La sala riunioni è già prenotata in questo orario")
+    
+    booking_doc = {
+        "date": data.date,
+        "start_hour": data.start_hour,
+        "end_hour": data.end_hour,
+        "title": data.title,
+        "description": data.description or "",
+        "user_id": user["id"],
+        "user_name": user["name"],
+        "user_email": user["email"],
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    result = await db.meeting_room_bookings.insert_one(booking_doc)
+    
+    return {
+        "id": str(result.inserted_id),
+        "date": data.date,
+        "start_hour": data.start_hour,
+        "end_hour": data.end_hour,
+        "title": data.title
+    }
+
+@api_router.get("/meeting-room/bookings")
+async def get_meeting_room_bookings(request: Request):
+    """Get all meeting room bookings for the current user"""
+    user = await get_current_user(request)
+    
+    bookings = await db.meeting_room_bookings.find(
+        {"user_id": user["id"]}
+    ).sort("date", 1).limit(200).to_list(200)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "date": b["date"],
+            "start_hour": b["start_hour"],
+            "end_hour": b["end_hour"],
+            "title": b["title"],
+            "description": b.get("description", ""),
+            "user_name": b["user_name"],
+            "created_at": b["created_at"].isoformat() if isinstance(b["created_at"], datetime) else b["created_at"]
+        }
+        for b in bookings
+    ]
+
+@api_router.get("/meeting-room/bookings/by-month")
+async def get_meeting_room_bookings_by_month(year: int, month: int, request: Request):
+    """Get meeting room bookings for a specific month with daily summary"""
+    await get_current_user(request)
+    
+    # Create date range for the month
+    start_date = f"{year}-{month:02d}-01"
+    if month == 12:
+        end_date = f"{year + 1}-01-01"
+    else:
+        end_date = f"{year}-{month + 1:02d}-01"
+    
+    bookings = await db.meeting_room_bookings.find({
+        "date": {"$gte": start_date, "$lt": end_date}
+    }).sort("date", 1).limit(500).to_list(500)
+    
+    # Group by date and calculate hours
+    daily_summary = {}
+    for b in bookings:
+        date = b["date"]
+        hours = b["end_hour"] - b["start_hour"]
+        if date not in daily_summary:
+            daily_summary[date] = {"total_hours": 0, "bookings": []}
+        daily_summary[date]["total_hours"] += hours
+        daily_summary[date]["bookings"].append({
+            "id": str(b["_id"]),
+            "start_hour": b["start_hour"],
+            "end_hour": b["end_hour"],
+            "title": b["title"],
+            "user_name": b["user_name"]
+        })
+    
+    return daily_summary
+
+@api_router.get("/meeting-room/bookings/by-date")
+async def get_meeting_room_bookings_by_date(date: str, request: Request):
+    """Get all meeting room bookings for a specific date"""
+    user = await get_current_user(request)
+    is_admin = user.get("role") == "admin"
+    
+    bookings = await db.meeting_room_bookings.find(
+        {"date": date}
+    ).sort("start_hour", 1).limit(50).to_list(50)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "date": b["date"],
+            "start_hour": b["start_hour"],
+            "end_hour": b["end_hour"],
+            "title": b["title"],
+            "description": b.get("description", ""),
+            "user_name": b["user_name"] if is_admin or b["user_id"] == user["id"] else "Prenotato",
+            "user_email": b["user_email"] if is_admin else "",
+            "is_mine": b["user_id"] == user["id"],
+            "created_at": b["created_at"].isoformat() if isinstance(b["created_at"], datetime) else b["created_at"]
+        }
+        for b in bookings
+    ]
+
+@api_router.delete("/meeting-room/bookings/{booking_id}")
+async def cancel_meeting_room_booking(booking_id: str, request: Request):
+    user = await get_current_user(request)
+    
+    booking = await db.meeting_room_bookings.find_one({"_id": ObjectId(booking_id)})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Prenotazione non trovata")
+    
+    # Users can only delete their own bookings, admins can delete any
+    if booking["user_id"] != user["id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Non puoi cancellare questa prenotazione")
+    
+    await db.meeting_room_bookings.delete_one({"_id": ObjectId(booking_id)})
+    
+    return {"message": "Prenotazione cancellata"}
+
+@api_router.get("/admin/meeting-room/bookings")
+async def get_all_meeting_room_bookings(request: Request):
+    """Admin: Get all meeting room bookings"""
+    await get_admin_user(request)
+    
+    bookings = await db.meeting_room_bookings.find({}).sort("date", -1).limit(500).to_list(500)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "date": b["date"],
+            "start_hour": b["start_hour"],
+            "end_hour": b["end_hour"],
+            "title": b["title"],
+            "description": b.get("description", ""),
+            "user_name": b["user_name"],
+            "user_email": b["user_email"],
+            "created_at": b["created_at"].isoformat() if isinstance(b["created_at"], datetime) else b["created_at"]
+        }
+        for b in bookings
+    ]
+
 # Include the router in the main app
 app.include_router(api_router)
 
@@ -427,6 +616,7 @@ async def startup_event():
     # Create indexes
     await db.users.create_index("email", unique=True)
     await db.bookings.create_index([("desk_id", 1), ("date", 1)])
+    await db.meeting_room_bookings.create_index([("date", 1), ("start_hour", 1)])
     
     # Seed admin
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@example.com")

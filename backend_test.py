@@ -355,6 +355,191 @@ class CoworkingAPITester:
             self.log_test("Logout", False, str(e))
             return False
 
+    # ===== MEETING ROOM BOOKING TESTS =====
+
+    def test_create_meeting_room_booking(self, user_credentials):
+        """Test creating a meeting room booking"""
+        if not user_credentials:
+            self.log_test("Create Meeting Room Booking", False, "No user credentials available")
+            return False, None
+            
+        try:
+            # Login as user
+            self.session.post(f"{self.base_url}/api/auth/logout")
+            user_login = self.session.post(
+                f"{self.base_url}/api/auth/login",
+                json={"email": user_credentials["email"], "password": user_credentials["password"]}
+            )
+            
+            if user_login.status_code != 200:
+                self.log_test("Create Meeting Room Booking", False, "User login failed")
+                return False, None
+            
+            # Create meeting room booking for tomorrow 9-11
+            tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+            response = self.session.post(
+                f"{self.base_url}/api/meeting-room/bookings",
+                json={
+                    "date": tomorrow,
+                    "start_hour": 9,
+                    "end_hour": 11,
+                    "title": "Test Meeting",
+                    "description": "Test meeting description"
+                }
+            )
+            success = response.status_code == 200
+            booking_id = None
+            
+            if success:
+                data = response.json()
+                booking_id = data.get("id")
+                details = f"Created meeting room booking for {tomorrow} 9:00-11:00"
+            else:
+                details = f"Status: {response.status_code}, Response: {response.text}"
+            
+            self.log_test("Create Meeting Room Booking", success, details)
+            return success, booking_id
+        except Exception as e:
+            self.log_test("Create Meeting Room Booking", False, str(e))
+            return False, None
+
+    def test_get_meeting_room_bookings_by_date(self):
+        """Test getting meeting room bookings by date"""
+        try:
+            tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+            response = self.session.get(f"{self.base_url}/api/meeting-room/bookings/by-date?date={tomorrow}")
+            success = response.status_code == 200
+            if success:
+                data = response.json()
+                details = f"Found {len(data)} meeting room bookings for {tomorrow}"
+                # Check if booking details are included
+                if data:
+                    booking = data[0]
+                    if 'title' in booking and 'start_hour' in booking:
+                        details += f" (first: '{booking['title']}' {booking['start_hour']}:00-{booking['end_hour']}:00)"
+            else:
+                details = f"Status: {response.status_code}"
+            
+            self.log_test("Get Meeting Room Bookings by Date", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Get Meeting Room Bookings by Date", False, str(e))
+            return False
+
+    def test_get_meeting_room_bookings_by_month(self):
+        """Test getting meeting room bookings by month"""
+        try:
+            now = datetime.now()
+            response = self.session.get(f"{self.base_url}/api/meeting-room/bookings/by-month?year={now.year}&month={now.month}")
+            success = response.status_code == 200
+            if success:
+                data = response.json()
+                details = f"Found {len(data)} days with bookings in {now.year}-{now.month:02d}"
+                # Check if daily summary format is correct
+                for date, day_data in data.items():
+                    if 'total_hours' in day_data and 'bookings' in day_data:
+                        details += f" (e.g. {date}: {day_data['total_hours']} hours)"
+                        break
+            else:
+                details = f"Status: {response.status_code}"
+            
+            self.log_test("Get Meeting Room Bookings by Month", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Get Meeting Room Bookings by Month", False, str(e))
+            return False
+
+    def test_meeting_room_booking_overlap_prevention(self, user_credentials):
+        """Test that overlapping meeting room bookings are prevented"""
+        if not user_credentials:
+            self.log_test("Meeting Room Overlap Prevention", False, "No user credentials available")
+            return False
+            
+        try:
+            # Login as user
+            self.session.post(f"{self.base_url}/api/auth/logout")
+            user_login = self.session.post(
+                f"{self.base_url}/api/auth/login",
+                json={"email": user_credentials["email"], "password": user_credentials["password"]}
+            )
+            
+            if user_login.status_code != 200:
+                self.log_test("Meeting Room Overlap Prevention", False, "User login failed")
+                return False
+            
+            # Try to create overlapping booking (9-12 when 9-11 already exists)
+            tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+            response = self.session.post(
+                f"{self.base_url}/api/meeting-room/bookings",
+                json={
+                    "date": tomorrow,
+                    "start_hour": 9,
+                    "end_hour": 12,
+                    "title": "Overlapping Meeting",
+                    "description": "This should fail"
+                }
+            )
+            # Should fail with 400
+            success = response.status_code == 400
+            if success:
+                details = "Correctly prevented overlapping booking"
+            else:
+                details = f"Expected 400, got {response.status_code}"
+            
+            self.log_test("Meeting Room Overlap Prevention", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Meeting Room Overlap Prevention", False, str(e))
+            return False
+
+    def test_cancel_meeting_room_booking(self, booking_id):
+        """Test canceling a meeting room booking"""
+        if not booking_id:
+            self.log_test("Cancel Meeting Room Booking", False, "No booking ID available")
+            return False
+            
+        try:
+            response = self.session.delete(f"{self.base_url}/api/meeting-room/bookings/{booking_id}")
+            success = response.status_code == 200
+            details = f"Meeting room booking {booking_id} cancelled" if success else f"Status: {response.status_code}"
+            
+            self.log_test("Cancel Meeting Room Booking", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Cancel Meeting Room Booking", False, str(e))
+            return False
+
+    def test_admin_get_all_meeting_room_bookings(self):
+        """Test admin getting all meeting room bookings"""
+        try:
+            # Login as admin
+            self.session.post(f"{self.base_url}/api/auth/logout")
+            admin_login = self.session.post(
+                f"{self.base_url}/api/auth/login",
+                json={"email": "admin@cowork.com", "password": "Admin123!"}
+            )
+            
+            if admin_login.status_code != 200:
+                self.log_test("Admin Get All Meeting Room Bookings", False, "Admin login failed")
+                return False
+            
+            response = self.session.get(f"{self.base_url}/api/admin/meeting-room/bookings")
+            success = response.status_code == 200
+            if success:
+                data = response.json()
+                details = f"Found {len(data)} total meeting room bookings"
+                # Check if user names are included (admin view)
+                if data and 'user_name' in data[0]:
+                    details += " with user names"
+            else:
+                details = f"Status: {response.status_code}"
+            
+            self.log_test("Admin Get All Meeting Room Bookings", success, details)
+            return success
+        except Exception as e:
+            self.log_test("Admin Get All Meeting Room Bookings", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all API tests"""
         print("🚀 Starting Coworking API Tests...")
@@ -411,11 +596,40 @@ class CoworkingAPITester:
         if not self.test_admin_get_all_bookings():
             print("❌ Admin get all bookings failed")
         
+        # Meeting Room Booking Tests
+        print("\n🏢 Testing Meeting Room Booking APIs...")
+        
+        # Test meeting room booking creation
+        meeting_booking_success, meeting_booking_id = self.test_create_meeting_room_booking(user_credentials)
+        if not meeting_booking_success:
+            print("❌ Create meeting room booking failed")
+        
+        # Test getting meeting room bookings by date
+        if not self.test_get_meeting_room_bookings_by_date():
+            print("❌ Get meeting room bookings by date failed")
+        
+        # Test getting meeting room bookings by month
+        if not self.test_get_meeting_room_bookings_by_month():
+            print("❌ Get meeting room bookings by month failed")
+        
+        # Test overlap prevention
+        if not self.test_meeting_room_booking_overlap_prevention(user_credentials):
+            print("❌ Meeting room overlap prevention failed")
+        
+        # Test admin view of meeting room bookings
+        if not self.test_admin_get_all_meeting_room_bookings():
+            print("❌ Admin get all meeting room bookings failed")
+        
         # Cleanup
         if booking_id:
             # Login as user to cancel booking
             self.test_user_login(user_credentials)
             self.test_cancel_booking(booking_id)
+        
+        if meeting_booking_id:
+            # Login as user to cancel meeting room booking
+            self.test_user_login(user_credentials)
+            self.test_cancel_meeting_room_booking(meeting_booking_id)
         
         self.test_logout()
         

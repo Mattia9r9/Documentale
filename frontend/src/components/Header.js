@@ -1,21 +1,50 @@
 import React from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from './ui/button';
-import { LogOut, User, Shield } from 'lucide-react';
+import { LogOut, User, Shield, LayoutGrid, Users as UsersIcon } from 'lucide-react';
 
 export default function Header() {
   const { user, logout, isAdmin } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <header className="glass-header flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
-          <span className="text-white font-bold text-lg">CW</span>
+      <div className="flex items-center gap-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
+            <span className="text-white font-bold text-lg">CW</span>
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-slate-900">CoWork Desk</h1>
+            <p className="text-xs text-slate-500">Sistema Prenotazioni</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-lg font-bold text-slate-900">CoWork Desk</h1>
-          <p className="text-xs text-slate-500">Sistema Prenotazioni</p>
-        </div>
+
+        {/* Navigation */}
+        <nav className="flex items-center gap-1">
+          <Button
+            variant={location.pathname === '/dashboard' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => navigate('/dashboard')}
+            data-testid="nav-desks"
+            className={`rounded-full ${location.pathname === '/dashboard' ? 'bg-blue-500 text-white' : ''}`}
+          >
+            <LayoutGrid className="w-4 h-4 mr-2" />
+            Scrivanie
+          </Button>
+          <Button
+            variant={location.pathname === '/meeting-room' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => navigate('/meeting-room')}
+            data-testid="nav-meeting-room"
+            className={`rounded-full ${location.pathname === '/meeting-room' ? 'bg-blue-500 text-white' : ''}`}
+          >
+            <UsersIcon className="w-4 h-4 mr-2" />
+            Sala Riunioni
+          </Button>
+        </nav>
       </div>
 
       <div className="flex items-center gap-4">
