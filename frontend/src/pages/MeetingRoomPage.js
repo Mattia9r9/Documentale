@@ -25,8 +25,8 @@ import {
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
-// Working hours: 8:00 - 20:00
-const WORKING_HOURS = Array.from({ length: 12 }, (_, i) => i + 8);
+// Working hours: 9:00 - 18:00
+const WORKING_HOURS = Array.from({ length: 9 }, (_, i) => i + 9);
 
 export default function MeetingRoomPage() {
   const { isAdmin } = useAuth();
@@ -163,8 +163,8 @@ export default function MeetingRoomPage() {
     
     if (!dayData) return 'free';
     
-    // 12 working hours (8-20)
-    if (dayData.total_hours >= 12) return 'full';
+    // 9 working hours (9-18)
+    if (dayData.total_hours >= 9) return 'full';
     if (dayData.total_hours > 0) return 'partial';
     
     return 'free';

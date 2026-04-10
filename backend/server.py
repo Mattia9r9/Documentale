@@ -428,11 +428,11 @@ class MeetingRoomBookingResponse(BaseModel):
 async def create_meeting_room_booking(data: MeetingRoomBookingCreate, request: Request):
     user = await get_current_user(request)
     
-    # Validate hours
-    if data.start_hour < 0 or data.start_hour > 23:
-        raise HTTPException(status_code=400, detail="Ora di inizio non valida (0-23)")
-    if data.end_hour < 1 or data.end_hour > 24:
-        raise HTTPException(status_code=400, detail="Ora di fine non valida (1-24)")
+    # Validate hours (9:00 - 18:00)
+    if data.start_hour < 9 or data.start_hour > 17:
+        raise HTTPException(status_code=400, detail="Ora di inizio non valida (9-17)")
+    if data.end_hour < 10 or data.end_hour > 18:
+        raise HTTPException(status_code=400, detail="Ora di fine non valida (10-18)")
     if data.end_hour <= data.start_hour:
         raise HTTPException(status_code=400, detail="L'ora di fine deve essere dopo l'ora di inizio")
     
