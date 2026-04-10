@@ -9,8 +9,10 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group';
 import { Label } from '../components/ui/label';
+import { Switch } from '../components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { Car, Loader2, Trash2, Sun, Moon, Calendar as CalendarIcon } from 'lucide-react';
+import { Car, Loader2, Trash2, Sun, Moon, Calendar as CalendarIcon, Settings } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -18,17 +20,27 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 // Zone A: top-left (spots 1, 2 - horizontal pair)
 // Zone B: center (spot 3 on top, spots 41, 42, 43 below forming L-shape)
 // Zone C: bottom-right (spots 50, 51 - vertical pair)
-const PARKING_SPOTS = [1, 2, 3, 41, 42, 43, 50, 51];
+const PARKING_SPOT_IDS = [1, 2, 3, 41, 42, 43, 50, 51];
 
 export default function ParkingPage() {
   const { isAdmin } = useAuth();
   const [selectedDate, setSelectedDate] = useState(null);
+  const [parkingSpots, setParkingSpots] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [myBookings, setMyBookings] = useState([]);
   const [selectedSpot, setSelectedSpot] = useState(null);
   const [selectedPeriod, setSelectedPeriod] = useState('full_day');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+
+  const fetchParkingSpots = useCallback(async () => {
+    try {
+      const { data } = await axios.get(`${API_URL}/api/parking/spots`, { withCredentials: true });
+      setParkingSpots(data.spots);
+    } catch (e) {
+      toast.error('Errore nel caricamento dei parcheggi');
+    }
+  }, []);
 
   const fetchBookingsForDate = useCallback(async (date) => {
     if (!date) return;
@@ -60,8 +72,13 @@ export default function ParkingPage() {
   }, []);
 
   useEffect(() => {
-    fetchMyBookings();
-  }, [fetchMyBookings]);
+    const loadData = async () => {
+      setLoading(true);
+      await Promise.all([fetchParkingSpots(), fetchMyBookings()]);
+      setLoading(false);
+    };
+    loadData();
+  }, [fetchParkingSpots, fetchMyBookings]);
 
   useEffect(() => {
     if (selectedDate) {
@@ -74,7 +91,17 @@ export default function ParkingPage() {
     setSelectedDate(date);
   };
 
+  const isSpotAvailable = (spotId) => {
+    const spot = parkingSpots.find(s => s.spot_id === spotId);
+    return spot ? spot.is_available : true;
+  };
+
   const getSpotStatus = (spotId) => {
+    // Check if spot is disabled by admin
+    if (!isSpotAvailable(spotId)) {
+      return { status: 'disabled', bookings: [] };
+    }
+    
     const spotBookings = bookings.filter(b => b.spot_id === spotId);
     
     if (spotBookings.length === 0) return { status: 'free', bookings: [] };
@@ -92,10 +119,12 @@ export default function ParkingPage() {
   };
 
   const canBookPeriod = (spotId, period) => {
+    if (!isSpotAvailable(spotId)) return false;
+    
     const { status, hasMorning, hasAfternoon } = getSpotStatus(spotId);
     
     if (status === 'free') return true;
-    if (status === 'occupied' || status === 'mine') return false;
+    if (status === 'occupied' || status === 'mine' || status === 'disabled') return false;
     
     if (period === 'full_day') return false;
     if (period === 'morning' && hasMorning) return false;
@@ -111,7 +140,7 @@ export default function ParkingPage() {
     }
     
     const { status } = getSpotStatus(spotId);
-    if (status === 'occupied') return;
+    if (status === 'occupied' || status === 'disabled') return;
     
     setSelectedSpot(spotId === selectedSpot ? null : spotId);
   };
@@ -169,13 +198,29 @@ export default function ParkingPage() {
     }
   };
 
+  const handleToggleSpotAvailability = async (spotId, isAvailable) => {
+    try {
+      await axios.put(
+        `${API_URL}/api/admin/parking/spots/${spotId}`,
+        { is_available: isAvailable },
+        { withCredentials: true }
+      );
+      await fetchParkingSpots();
+      toast.success(`Parcheggio ${spotId} ${isAvailable ? 'attivato' : 'disattivato'}`);
+    } catch (e) {
+      toast.error('Errore nell\'aggiornamento');
+    }
+  };
+
   const getSpotClasses = (spotId) => {
     const { status, isMine } = getSpotStatus(spotId);
     const isSelected = selectedSpot === spotId;
     
     let classes = 'w-16 h-12 rounded-lg flex flex-col items-center justify-center text-sm font-bold transition-all cursor-pointer border-2 ';
     
-    if (isSelected) {
+    if (status === 'disabled') {
+      classes += 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-60 ';
+    } else if (isSelected) {
       classes += 'bg-indigo-500 text-white border-indigo-300 ring-2 ring-indigo-300 scale-110 ';
     } else if (status === 'free') {
       classes += 'bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 hover:scale-105 ';
@@ -272,6 +317,10 @@ export default function ParkingPage() {
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 rounded bg-blue-100 border border-blue-300" />
                   <span className="text-slate-600">Tuo</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 rounded bg-slate-200 border border-slate-300" />
+                  <span className="text-slate-600">Non attivo</span>
                 </div>
               </div>
 
@@ -389,6 +438,51 @@ export default function ParkingPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Admin: Manage Parking Availability */}
+        {isAdmin && (
+          <Card className="card-floating mt-6">
+            <CardHeader>
+              <CardTitle className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <Settings className="w-5 h-5" />
+                Gestione Disponibilità Parcheggi
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-slate-500 mb-4">
+                Attiva o disattiva i parcheggi disponibili per la prenotazione
+              </p>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {parkingSpots.map((spot) => (
+                  <div
+                    key={spot.spot_id}
+                    data-testid={`parking-toggle-${spot.spot_id}`}
+                    className={`rounded-2xl p-4 flex items-center justify-between ${
+                      spot.is_available 
+                        ? 'bg-emerald-50 border-2 border-emerald-200' 
+                        : 'bg-slate-100 border-2 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Car className="w-5 h-5" />
+                      <div>
+                        <p className="font-bold text-slate-900">Posto {spot.spot_id}</p>
+                        <p className={`text-sm ${spot.is_available ? 'text-emerald-600' : 'text-slate-400'}`}>
+                          {spot.is_available ? 'Attivo' : 'Disattivato'}
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={spot.is_available}
+                      onCheckedChange={(checked) => handleToggleSpotAvailability(spot.spot_id, checked)}
+                      data-testid={`parking-switch-${spot.spot_id}`}
+                    />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* My Bookings */}
         <Card className="card-floating mt-6">

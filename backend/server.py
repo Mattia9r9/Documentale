@@ -607,15 +607,49 @@ class ParkingBookingCreate(BaseModel):
 
 @api_router.get("/parking/spots")
 async def get_parking_spots():
-    """Get all parking spots"""
+    """Get all parking spots with availability"""
+    # Get availability from database
+    spots_db = await db.parking_spots.find({}, {"_id": 0}).to_list(20)
+    
+    # Initialize spots if not exist
+    if len(spots_db) == 0:
+        spot_docs = [
+            {"spot_id": spot_id, "is_available": True}
+            for spot_id in PARKING_SPOTS
+        ]
+        await db.parking_spots.insert_many(spot_docs)
+        spots_db = spot_docs
+    
+    # Create dict for quick lookup
+    spots_dict = {s["spot_id"]: s["is_available"] for s in spots_db}
+    
     return {
-        "spots": PARKING_SPOTS,
+        "spots": [
+            {"spot_id": spot_id, "is_available": spots_dict.get(spot_id, True)}
+            for spot_id in PARKING_SPOTS
+        ],
         "zones": {
             "A": {"name": "Zona A", "spots": [1, 2], "position": "top-left"},
             "B": {"name": "Zona B", "spots": [3, 41, 42, 43], "position": "center"},
             "C": {"name": "Zona C", "spots": [50, 51], "position": "bottom-right"}
         }
     }
+
+@api_router.put("/admin/parking/spots/{spot_id}")
+async def update_parking_spot_availability(spot_id: int, data: DeskUpdate, request: Request):
+    """Admin: Toggle parking spot availability"""
+    await get_admin_user(request)
+    
+    if spot_id not in PARKING_SPOTS:
+        raise HTTPException(status_code=400, detail="Posto parcheggio non valido")
+    
+    await db.parking_spots.update_one(
+        {"spot_id": spot_id},
+        {"$set": {"is_available": data.is_available}},
+        upsert=True
+    )
+    
+    return {"spot_id": spot_id, "is_available": data.is_available}
 
 @api_router.post("/parking/bookings")
 async def create_parking_booking(data: ParkingBookingCreate, request: Request):
@@ -624,6 +658,11 @@ async def create_parking_booking(data: ParkingBookingCreate, request: Request):
     # Validate spot
     if data.spot_id not in PARKING_SPOTS:
         raise HTTPException(status_code=400, detail="Posto parcheggio non valido")
+    
+    # Check if spot is available for booking
+    spot = await db.parking_spots.find_one({"spot_id": data.spot_id})
+    if spot and not spot.get("is_available", True):
+        raise HTTPException(status_code=400, detail="Questo parcheggio non è disponibile per la prenotazione")
     
     # Validate period
     if data.period not in ["morning", "afternoon", "full_day"]:
