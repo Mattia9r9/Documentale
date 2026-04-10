@@ -594,11 +594,11 @@ async def get_all_meeting_room_bookings(request: Request):
 
 # ===== PARKING BOOKINGS =====
 
-# Parking spots configuration: 7 spots in 3 zones
-# Zone A (top-left): spots 1, 2
-# Zone B (center): spots 3, 4, 5
-# Zone C (bottom-right): spots 6, 7
-PARKING_SPOTS = [1, 2, 3, 4, 5, 6, 7]
+# Parking spots configuration: 8 spots in 3 zones (based on map image)
+# Zone A (top-left): spots 1, 2 (horizontal pair)
+# Zone B (center): spot 3 (top) + spots 41, 42, 43 (L-shape below)
+# Zone C (bottom-right): spots 50, 51 (vertical pair)
+PARKING_SPOTS = [1, 2, 3, 41, 42, 43, 50, 51]
 
 class ParkingBookingCreate(BaseModel):
     spot_id: int
@@ -612,8 +612,8 @@ async def get_parking_spots():
         "spots": PARKING_SPOTS,
         "zones": {
             "A": {"name": "Zona A", "spots": [1, 2], "position": "top-left"},
-            "B": {"name": "Zona B", "spots": [3, 4, 5], "position": "center"},
-            "C": {"name": "Zona C", "spots": [6, 7], "position": "bottom-right"}
+            "B": {"name": "Zona B", "spots": [3, 41, 42, 43], "position": "center"},
+            "C": {"name": "Zona C", "spots": [50, 51], "position": "bottom-right"}
         }
     }
 

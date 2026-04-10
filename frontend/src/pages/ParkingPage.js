@@ -14,35 +14,11 @@ import { Car, Loader2, Trash2, Sun, Moon, Calendar as CalendarIcon } from 'lucid
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
-// Parking spot positions based on the map image
-// Zone A: top-left (2 vertical spots)
-// Zone B: center (L-shape: 1 vertical + 2 horizontal)
-// Zone C: bottom-right (2 vertical spots)
-const PARKING_LAYOUT = {
-  zones: [
-    {
-      id: 'A',
-      name: 'Zona A',
-      spots: [1, 2],
-      style: { top: '10%', left: '5%' },
-      direction: 'vertical'
-    },
-    {
-      id: 'B',
-      name: 'Zona B',
-      spots: [3, 4, 5],
-      style: { top: '35%', left: '35%' },
-      direction: 'L-shape'
-    },
-    {
-      id: 'C',
-      name: 'Zona C',
-      spots: [6, 7],
-      style: { top: '55%', right: '10%' },
-      direction: 'vertical'
-    }
-  ]
-};
+// Parking spots based on the map image
+// Zone A: top-left (spots 1, 2 - horizontal pair)
+// Zone B: center (spot 3 on top, spots 41, 42, 43 below forming L-shape)
+// Zone C: bottom-right (spots 50, 51 - vertical pair)
+const PARKING_SPOTS = [1, 2, 3, 41, 42, 43, 50, 51];
 
 export default function ParkingPage() {
   const { isAdmin } = useAuth();
@@ -304,38 +280,39 @@ export default function ParkingPage() {
                   <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                 </div>
               ) : (
-                <div className="bg-slate-100 rounded-3xl p-6 relative min-h-[350px]">
-                  {/* Zone A - Top Left */}
+                <div className="bg-slate-100 rounded-3xl p-6 relative min-h-[400px]">
+                  {/* Zone A - Top Left (spots 1, 2 horizontal) */}
                   <div className="absolute top-6 left-6">
                     <p className="text-xs font-bold text-slate-500 mb-2">Zona A</p>
-                    <div className="flex flex-col gap-2">
+                    <div className="flex gap-2">
                       {renderSpot(1)}
                       {renderSpot(2)}
                     </div>
                   </div>
 
-                  {/* Zone B - Center (L-shape) */}
-                  <div className="absolute top-1/3 left-1/3">
+                  {/* Zone B - Center (L-shape: 3 on top, 41-42-43 below) */}
+                  <div className="absolute top-1/4 left-1/3">
                     <p className="text-xs font-bold text-slate-500 mb-2">Zona B</p>
                     <div className="flex flex-col gap-2">
                       {renderSpot(3)}
                       <div className="flex gap-2">
-                        {renderSpot(4)}
-                        {renderSpot(5)}
+                        {renderSpot(41)}
+                        {renderSpot(42)}
+                        {renderSpot(43)}
                       </div>
                     </div>
                   </div>
 
-                  {/* Zone C - Bottom Right */}
+                  {/* Zone C - Bottom Right (spots 50, 51 vertical) */}
                   <div className="absolute bottom-6 right-6">
                     <p className="text-xs font-bold text-slate-500 mb-2">Zona C</p>
                     <div className="flex flex-col gap-2">
-                      {renderSpot(6)}
-                      {renderSpot(7)}
+                      {renderSpot(50)}
+                      {renderSpot(51)}
                     </div>
                   </div>
 
-                  {/* Road/pathway indicator */}
+                  {/* Area indicator */}
                   <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-slate-300 text-xs font-medium">
                     Area comune
                   </div>
