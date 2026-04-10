@@ -592,6 +592,150 @@ async def get_all_meeting_room_bookings(request: Request):
         for b in bookings
     ]
 
+# ===== PARKING BOOKINGS =====
+
+# Parking spots configuration: 7 spots in 3 zones
+# Zone A (top-left): spots 1, 2
+# Zone B (center): spots 3, 4, 5
+# Zone C (bottom-right): spots 6, 7
+PARKING_SPOTS = [1, 2, 3, 4, 5, 6, 7]
+
+class ParkingBookingCreate(BaseModel):
+    spot_id: int
+    date: str  # YYYY-MM-DD
+    period: str  # "morning", "afternoon", "full_day"
+
+@api_router.get("/parking/spots")
+async def get_parking_spots():
+    """Get all parking spots"""
+    return {
+        "spots": PARKING_SPOTS,
+        "zones": {
+            "A": {"name": "Zona A", "spots": [1, 2], "position": "top-left"},
+            "B": {"name": "Zona B", "spots": [3, 4, 5], "position": "center"},
+            "C": {"name": "Zona C", "spots": [6, 7], "position": "bottom-right"}
+        }
+    }
+
+@api_router.post("/parking/bookings")
+async def create_parking_booking(data: ParkingBookingCreate, request: Request):
+    user = await get_current_user(request)
+    
+    # Validate spot
+    if data.spot_id not in PARKING_SPOTS:
+        raise HTTPException(status_code=400, detail="Posto parcheggio non valido")
+    
+    # Validate period
+    if data.period not in ["morning", "afternoon", "full_day"]:
+        raise HTTPException(status_code=400, detail="Periodo non valido (morning, afternoon, full_day)")
+    
+    # Check for conflicts
+    existing = await db.parking_bookings.find({
+        "spot_id": data.spot_id,
+        "date": data.date
+    }).to_list(10)
+    
+    for booking in existing:
+        # Check for overlap
+        if data.period == "full_day" or booking["period"] == "full_day":
+            raise HTTPException(status_code=400, detail=f"Parcheggio {data.spot_id} già prenotato per questa data")
+        if data.period == booking["period"]:
+            raise HTTPException(status_code=400, detail=f"Parcheggio {data.spot_id} già prenotato per {data.period}")
+    
+    booking_doc = {
+        "spot_id": data.spot_id,
+        "date": data.date,
+        "period": data.period,
+        "user_id": user["id"],
+        "user_name": user["name"],
+        "user_email": user["email"],
+        "created_at": datetime.now(timezone.utc)
+    }
+    
+    result = await db.parking_bookings.insert_one(booking_doc)
+    
+    return {
+        "id": str(result.inserted_id),
+        "spot_id": data.spot_id,
+        "date": data.date,
+        "period": data.period
+    }
+
+@api_router.get("/parking/bookings")
+async def get_my_parking_bookings(request: Request):
+    """Get current user's parking bookings"""
+    user = await get_current_user(request)
+    
+    bookings = await db.parking_bookings.find(
+        {"user_id": user["id"]}
+    ).sort("date", 1).limit(200).to_list(200)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "spot_id": b["spot_id"],
+            "date": b["date"],
+            "period": b["period"],
+            "created_at": b["created_at"].isoformat() if isinstance(b["created_at"], datetime) else b["created_at"]
+        }
+        for b in bookings
+    ]
+
+@api_router.get("/parking/bookings/by-date")
+async def get_parking_bookings_by_date(date: str, request: Request):
+    """Get all parking bookings for a specific date"""
+    user = await get_current_user(request)
+    is_admin = user.get("role") == "admin"
+    
+    bookings = await db.parking_bookings.find({"date": date}).to_list(50)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "spot_id": b["spot_id"],
+            "date": b["date"],
+            "period": b["period"],
+            "user_name": b["user_name"] if is_admin or b["user_id"] == user["id"] else "Prenotato",
+            "is_mine": b["user_id"] == user["id"]
+        }
+        for b in bookings
+    ]
+
+@api_router.delete("/parking/bookings/{booking_id}")
+async def cancel_parking_booking(booking_id: str, request: Request):
+    user = await get_current_user(request)
+    
+    booking = await db.parking_bookings.find_one({"_id": ObjectId(booking_id)})
+    if not booking:
+        raise HTTPException(status_code=404, detail="Prenotazione non trovata")
+    
+    if booking["user_id"] != user["id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Non puoi cancellare questa prenotazione")
+    
+    await db.parking_bookings.delete_one({"_id": ObjectId(booking_id)})
+    
+    return {"message": "Prenotazione cancellata"}
+
+@api_router.get("/admin/parking/bookings")
+async def get_all_parking_bookings(request: Request):
+    """Admin: Get all parking bookings"""
+    await get_admin_user(request)
+    
+    bookings = await db.parking_bookings.find({}).sort("date", -1).limit(500).to_list(500)
+    
+    return [
+        {
+            "id": str(b["_id"]),
+            "spot_id": b["spot_id"],
+            "date": b["date"],
+            "period": b["period"],
+            "user_name": b["user_name"],
+            "user_email": b["user_email"],
+            "created_at": b["created_at"].isoformat() if isinstance(b["created_at"], datetime) else b["created_at"]
+        }
+        for b in bookings
+    ]
+
 # Include the router in the main app
 app.include_router(api_router)
 
@@ -617,6 +761,7 @@ async def startup_event():
     await db.users.create_index("email", unique=True)
     await db.bookings.create_index([("desk_id", 1), ("date", 1)])
     await db.meeting_room_bookings.create_index([("date", 1), ("start_hour", 1)])
+    await db.parking_bookings.create_index([("spot_id", 1), ("date", 1)])
     
     # Seed admin
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@example.com")

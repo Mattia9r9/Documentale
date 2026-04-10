@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import UserDashboard from './pages/UserDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import MeetingRoomPage from './pages/MeetingRoomPage';
+import ParkingPage from './pages/ParkingPage';
 import { Loader2 } from 'lucide-react';
 import './App.css';
 
@@ -60,6 +61,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <MeetingRoomPage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/parking" 
+        element={
+          <ProtectedRoute>
+            <ParkingPage />
           </ProtectedRoute>
         } 
       />

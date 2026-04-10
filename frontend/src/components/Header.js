@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from './ui/button';
-import { LogOut, User, Shield, LayoutGrid, Users as UsersIcon } from 'lucide-react';
+import { LogOut, User, Shield, LayoutGrid, Users as UsersIcon, Car } from 'lucide-react';
 
 export default function Header() {
   const { user, logout, isAdmin } = useAuth();
@@ -43,6 +43,16 @@ export default function Header() {
           >
             <UsersIcon className="w-4 h-4 mr-2" />
             Sala Riunioni
+          </Button>
+          <Button
+            variant={location.pathname === '/parking' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => navigate('/parking')}
+            data-testid="nav-parking"
+            className={`rounded-full ${location.pathname === '/parking' ? 'bg-blue-500 text-white' : ''}`}
+          >
+            <Car className="w-4 h-4 mr-2" />
+            Parcheggi
           </Button>
         </nav>
       </div>
