@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { LanguageProvider } from './contexts/LanguageContext';
 import { Toaster } from './components/ui/sonner';
 import LoginPage from './pages/LoginPage';
 import UserDashboard from './pages/UserDashboard';
@@ -81,15 +82,17 @@ function AppRoutes() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-        <Toaster 
-          position="top-right" 
-          toastOptions={{
-            className: 'rounded-xl font-medium',
-          }}
-        />
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <AppRoutes />
+          <Toaster 
+            position="top-right" 
+            toastOptions={{
+              className: 'rounded-xl font-medium',
+            }}
+          />
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }

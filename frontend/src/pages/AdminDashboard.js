@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { format, parseISO, eachDayOfInterval, startOfDay } from 'date-fns';
-import { it } from 'date-fns/locale';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import Header from '../components/Header';
 import DeskGrid from '../components/DeskGrid';
 import { Calendar } from '../components/ui/calendar';
@@ -30,6 +30,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 export default function AdminDashboard() {
   const { isAdmin } = useAuth();
+  const { t, dateLocale } = useLanguage();
   const [desks, setDesks] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [allBookings, setAllBookings] = useState([]);
@@ -39,14 +40,12 @@ export default function AdminDashboard() {
   const [bookingLoading, setBookingLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   
-  // Convert date range to array of dates
   const getSelectedDates = useCallback(() => {
     if (!dateRange.from) return [];
     if (!dateRange.to) return [dateRange.from];
     return eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
   }, [dateRange]);
   
-  // New user form
   const [newUserOpen, setNewUserOpen] = useState(false);
   const [newUser, setNewUser] = useState({ name: '', email: '', password: '' });
   const [creatingUser, setCreatingUser] = useState(false);
@@ -56,27 +55,27 @@ export default function AdminDashboard() {
       const { data } = await axios.get(`${API_URL}/api/desks`, { withCredentials: true });
       setDesks(data);
     } catch (e) {
-      toast.error('Errore nel caricamento delle scrivanie');
+      toast.error(t('error'));
     }
-  }, []);
+  }, [t]);
 
   const fetchUsers = useCallback(async () => {
     try {
       const { data } = await axios.get(`${API_URL}/api/admin/users`, { withCredentials: true });
       setUsers(data);
     } catch (e) {
-      toast.error('Errore nel caricamento degli utenti');
+      toast.error(t('error'));
     }
-  }, []);
+  }, [t]);
 
   const fetchAllBookings = useCallback(async () => {
     try {
       const { data } = await axios.get(`${API_URL}/api/admin/bookings`, { withCredentials: true });
       setAllBookings(data);
     } catch (e) {
-      toast.error('Errore nel caricamento delle prenotazioni');
+      toast.error(t('error'));
     }
-  }, []);
+  }, [t]);
 
   const fetchBookingsForDates = useCallback(async (dates) => {
     if (dates.length === 0) {
@@ -92,9 +91,9 @@ export default function AdminDashboard() {
       );
       setBookings(data);
     } catch (e) {
-      toast.error('Errore nel caricamento delle disponibilità');
+      toast.error(t('error'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -116,17 +115,13 @@ export default function AdminDashboard() {
   };
 
   const handleDeskClick = (deskId) => {
-    if (selectedDesk === deskId) {
-      setSelectedDesk(null);
-    } else {
-      setSelectedDesk(deskId);
-    }
+    setSelectedDesk(selectedDesk === deskId ? null : deskId);
   };
 
   const handleAdminBooking = async () => {
     const selectedDates = getSelectedDates();
     if (!selectedDesk || selectedDates.length === 0) {
-      toast.error('Seleziona un periodo e una scrivania');
+      toast.error(t('selectPeriodAndDesk'));
       return;
     }
 
@@ -139,12 +134,12 @@ export default function AdminDashboard() {
         { withCredentials: true }
       );
       
-      toast.success(`Scrivania ${selectedDesk} bloccata per ${selectedDates.length} giorni`);
+      toast.success(t('deskBlockedSuccess', { desk: selectedDesk, days: selectedDates.length }));
       setSelectedDesk(null);
       setDateRange({ from: undefined, to: undefined });
       await Promise.all([fetchAllBookings(), fetchBookingsForDates([])]);
     } catch (e) {
-      const errorMsg = e.response?.data?.detail || 'Errore nel blocco della scrivania';
+      const errorMsg = e.response?.data?.detail || t('error');
       toast.error(errorMsg);
     } finally {
       setBookingLoading(false);
@@ -159,9 +154,9 @@ export default function AdminDashboard() {
         { withCredentials: true }
       );
       await fetchDesks();
-      toast.success(`Scrivania ${deskId} ${isAvailable ? 'attivata' : 'disattivata'}`);
+      toast.success(isAvailable ? t('deskActivated', { desk: deskId }) : t('deskDeactivated', { desk: deskId }));
     } catch (e) {
-      toast.error('Errore nell\'aggiornamento della scrivania');
+      toast.error(t('error'));
     }
   };
 
@@ -175,12 +170,12 @@ export default function AdminDashboard() {
         newUser,
         { withCredentials: true }
       );
-      toast.success('Utente creato con successo');
+      toast.success(t('userCreatedSuccess'));
       setNewUser({ name: '', email: '', password: '' });
       setNewUserOpen(false);
       await fetchUsers();
     } catch (e) {
-      const errorMsg = e.response?.data?.detail || 'Errore nella creazione dell\'utente';
+      const errorMsg = e.response?.data?.detail || t('error');
       toast.error(errorMsg);
     } finally {
       setCreatingUser(false);
@@ -188,14 +183,14 @@ export default function AdminDashboard() {
   };
 
   const handleDeleteUser = async (userId) => {
-    if (!window.confirm('Sei sicuro di voler eliminare questo utente?')) return;
+    if (!window.confirm(t('confirmDeleteUser'))) return;
     
     try {
       await axios.delete(`${API_URL}/api/admin/users/${userId}`, { withCredentials: true });
-      toast.success('Utente eliminato');
+      toast.success(t('userDeleted'));
       await Promise.all([fetchUsers(), fetchAllBookings()]);
     } catch (e) {
-      const errorMsg = e.response?.data?.detail || 'Errore nell\'eliminazione';
+      const errorMsg = e.response?.data?.detail || t('error');
       toast.error(errorMsg);
     }
   };
@@ -203,10 +198,10 @@ export default function AdminDashboard() {
   const handleCancelBooking = async (bookingId) => {
     try {
       await axios.delete(`${API_URL}/api/bookings/${bookingId}`, { withCredentials: true });
-      toast.success('Prenotazione cancellata');
+      toast.success(t('bookingCancelled'));
       await fetchAllBookings();
     } catch (e) {
-      toast.error('Errore nella cancellazione');
+      toast.error(t('error'));
     }
   };
 
@@ -234,7 +229,7 @@ export default function AdminDashboard() {
               className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
             >
               <CalendarDays className="w-4 h-4 mr-2" />
-              Panoramica
+              {t('overview')}
             </TabsTrigger>
             <TabsTrigger 
               value="users" 
@@ -242,7 +237,7 @@ export default function AdminDashboard() {
               className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
             >
               <Users className="w-4 h-4 mr-2" />
-              Utenti
+              {t('users')}
             </TabsTrigger>
             <TabsTrigger 
               value="desks" 
@@ -250,7 +245,7 @@ export default function AdminDashboard() {
               className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
             >
               <Settings className="w-4 h-4 mr-2" />
-              Scrivanie
+              {t('desks')}
             </TabsTrigger>
             <TabsTrigger 
               value="bookings" 
@@ -258,7 +253,7 @@ export default function AdminDashboard() {
               className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
             >
               <BookOpen className="w-4 h-4 mr-2" />
-              Prenotazioni
+              {t('bookings')}
             </TabsTrigger>
           </TabsList>
 
@@ -268,7 +263,7 @@ export default function AdminDashboard() {
               <Card className="card-floating lg:col-span-1">
                 <CardHeader>
                   <CardTitle className="text-xl font-extrabold text-slate-900">
-                    Seleziona il periodo
+                    {t('selectPeriod')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -276,7 +271,7 @@ export default function AdminDashboard() {
                     mode="range"
                     selected={dateRange}
                     onSelect={handleDateSelect}
-                    locale={it}
+                    locale={dateLocale}
                     disabled={{ before: startOfDay(new Date()) }}
                     className="rounded-xl"
                     data-testid="admin-calendar"
@@ -285,12 +280,12 @@ export default function AdminDashboard() {
                   {dateRange.from && (
                     <div className="mt-4 p-3 bg-blue-50 rounded-xl">
                       <p className="text-sm font-semibold text-blue-700">
-                        Periodo selezionato:
+                        {t('selectedPeriodLabel')}
                       </p>
                       <p className="text-sm text-blue-600 mt-1">
-                        {format(dateRange.from, 'dd MMMM yyyy', { locale: it })}
+                        {format(dateRange.from, 'dd MMMM yyyy', { locale: dateLocale })}
                         {dateRange.to && dateRange.to !== dateRange.from && (
-                          <> → {format(dateRange.to, 'dd MMMM yyyy', { locale: it })}</>
+                          <> → {format(dateRange.to, 'dd MMMM yyyy', { locale: dateLocale })}</>
                         )}
                       </p>
                     </div>
@@ -301,7 +296,7 @@ export default function AdminDashboard() {
               <Card className="card-floating lg:col-span-2">
                 <CardHeader>
                   <CardTitle className="text-xl font-extrabold text-slate-900">
-                    Mappa delle scrivanie
+                    {t('deskMap')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -318,14 +313,14 @@ export default function AdminDashboard() {
                     <div className="mt-6 p-4 bg-yellow-50 rounded-2xl flex items-center justify-between animate-fade-in-up">
                       <div>
                         <p className="font-bold text-yellow-900">
-                          Blocca Scrivania {selectedDesk}
+                          {t('blockDesk', { desk: selectedDesk })}
                         </p>
                         <p className="text-sm text-yellow-700">
-                          Dal {format(dateRange.from, 'dd/MM/yyyy', { locale: it })}
+                          {t('from')} {format(dateRange.from, 'dd/MM/yyyy', { locale: dateLocale })}
                           {dateRange.to && dateRange.to !== dateRange.from && (
-                            <> al {format(dateRange.to, 'dd/MM/yyyy', { locale: it })}</>
+                            <> {t('to')} {format(dateRange.to, 'dd/MM/yyyy', { locale: dateLocale })}</>
                           )}
-                          {' '}({getSelectedDates().length} {getSelectedDates().length === 1 ? 'giorno' : 'giorni'})
+                          {' '}({getSelectedDates().length} {getSelectedDates().length === 1 ? t('day') : t('days')})
                         </p>
                       </div>
                       <Button
@@ -337,7 +332,7 @@ export default function AdminDashboard() {
                         {bookingLoading ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          'Blocca Scrivania'
+                          t('blockDeskBtn')
                         )}
                       </Button>
                     </div>
@@ -352,56 +347,56 @@ export default function AdminDashboard() {
             <Card className="card-floating">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-xl font-extrabold text-slate-900">
-                  Gestione Utenti
+                  {t('userManagement')}
                 </CardTitle>
                 <Dialog open={newUserOpen} onOpenChange={setNewUserOpen}>
                   <DialogTrigger asChild>
                     <Button data-testid="add-user-btn" className="btn-primary">
                       <Plus className="w-4 h-4 mr-2" />
-                      Nuovo Utente
+                      {t('newUser')}
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="rounded-3xl">
                     <DialogHeader>
                       <DialogTitle className="text-xl font-extrabold">
-                        Crea Nuovo Utente
+                        {t('createNewUser')}
                       </DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleCreateUser} className="space-y-4 mt-4">
                       <div className="space-y-2">
-                        <Label htmlFor="name" className="font-semibold">Nome</Label>
+                        <Label htmlFor="name" className="font-semibold">{t('name')}</Label>
                         <Input
                           id="name"
                           data-testid="new-user-name"
                           value={newUser.name}
                           onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                          placeholder="Mario Rossi"
+                          placeholder={t('namePlaceholder')}
                           className="rounded-xl"
                           required
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="email" className="font-semibold">Email</Label>
+                        <Label htmlFor="email" className="font-semibold">{t('email')}</Label>
                         <Input
                           id="email"
                           type="email"
                           data-testid="new-user-email"
                           value={newUser.email}
                           onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                          placeholder="mario@esempio.com"
+                          placeholder={t('adminEmailPlaceholder')}
                           className="rounded-xl"
                           required
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="password" className="font-semibold">Password</Label>
+                        <Label htmlFor="password" className="font-semibold">{t('password')}</Label>
                         <Input
                           id="password"
                           type="password"
                           data-testid="new-user-password"
                           value={newUser.password}
                           onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                          placeholder="Password sicura"
+                          placeholder={t('adminPasswordPlaceholder')}
                           className="rounded-xl"
                           required
                           minLength={6}
@@ -416,7 +411,7 @@ export default function AdminDashboard() {
                         {creatingUser ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          'Crea Utente'
+                          t('createUser')
                         )}
                       </Button>
                     </form>
@@ -428,42 +423,42 @@ export default function AdminDashboard() {
                   <div className="text-center py-12">
                     <img 
                       src="https://images.unsplash.com/photo-1686563636216-02d5c3674816?crop=entropy&cs=srgb&fm=jpg&w=200&h=200&fit=crop"
-                      alt="Nessun utente"
+                      alt=""
                       className="w-48 h-48 mx-auto mb-4 opacity-80 rounded-2xl"
                     />
                     <p className="text-slate-500 font-medium">
-                      Nessun utente trovato
+                      {t('noUsers')}
                     </p>
                   </div>
                 ) : (
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {users.map((user) => (
+                    {users.map((u) => (
                       <div
-                        key={user.id}
-                        data-testid={`user-${user.id}`}
+                        key={u.id}
+                        data-testid={`user-${u.id}`}
                         className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl p-4"
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                              user.role === 'admin' ? 'bg-yellow-400' : 'bg-blue-500'
+                              u.role === 'admin' ? 'bg-yellow-400' : 'bg-blue-500'
                             }`}>
                               <User className="w-5 h-5 text-white" />
                             </div>
                             <div>
-                              <p className="font-bold text-slate-900">{user.name}</p>
+                              <p className="font-bold text-slate-900">{u.name}</p>
                               <p className="text-sm text-slate-500 flex items-center gap-1">
                                 <Mail className="w-3 h-3" />
-                                {user.email}
+                                {u.email}
                               </p>
                             </div>
                           </div>
-                          {user.role !== 'admin' && (
+                          {u.role !== 'admin' && (
                             <Button
                               variant="ghost"
                               size="icon"
-                              data-testid={`delete-user-${user.id}`}
-                              onClick={() => handleDeleteUser(user.id)}
+                              data-testid={`delete-user-${u.id}`}
+                              onClick={() => handleDeleteUser(u.id)}
                               className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -471,13 +466,13 @@ export default function AdminDashboard() {
                           )}
                         </div>
                         <div className="mt-3 flex items-center gap-2">
-                          {user.role === 'admin' ? (
+                          {u.role === 'admin' ? (
                             <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded-full font-bold">
-                              Amministratore
+                              {t('administrator')}
                             </span>
                           ) : (
                             <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-bold">
-                              Utente
+                              {t('user')}
                             </span>
                           )}
                         </div>
@@ -494,12 +489,12 @@ export default function AdminDashboard() {
             <Card className="card-floating">
               <CardHeader>
                 <CardTitle className="text-xl font-extrabold text-slate-900">
-                  Gestione Scrivanie
+                  {t('manageDesks')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-slate-500 mb-6">
-                  Attiva o disattiva le scrivanie disponibili per la prenotazione
+                  {t('toggleAvailability')}
                 </p>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {desks.map((desk) => (
@@ -513,9 +508,9 @@ export default function AdminDashboard() {
                       }`}
                     >
                       <div>
-                        <p className="font-bold text-slate-900">Scrivania {desk.desk_id}</p>
+                        <p className="font-bold text-slate-900">{t('desk')} {desk.desk_id}</p>
                         <p className={`text-sm ${desk.is_available ? 'text-emerald-600' : 'text-slate-400'}`}>
-                          {desk.is_available ? 'Attiva' : 'Disattivata'}
+                          {desk.is_available ? t('active') : t('disabled')}
                         </p>
                       </div>
                       <Switch
@@ -535,7 +530,7 @@ export default function AdminDashboard() {
             <Card className="card-floating">
               <CardHeader>
                 <CardTitle className="text-xl font-extrabold text-slate-900">
-                  Tutte le Prenotazioni
+                  {t('allBookings')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -543,11 +538,11 @@ export default function AdminDashboard() {
                   <div className="text-center py-12">
                     <img 
                       src="https://images.unsplash.com/photo-1686563636216-02d5c3674816?crop=entropy&cs=srgb&fm=jpg&w=200&h=200&fit=crop"
-                      alt="Nessuna prenotazione"
+                      alt=""
                       className="w-48 h-48 mx-auto mb-4 opacity-80 rounded-2xl"
                     />
                     <p className="text-slate-500 font-medium">
-                      Nessuna prenotazione
+                      {t('noBookingsFound')}
                     </p>
                   </div>
                 ) : (
@@ -561,10 +556,10 @@ export default function AdminDashboard() {
                         <div className="flex items-start justify-between">
                           <div>
                             <p className="font-bold text-slate-900">
-                              Scrivania {booking.desk_id}
+                              {t('desk')} {booking.desk_id}
                             </p>
                             <p className="text-sm text-slate-600">
-                              {format(parseISO(booking.date), 'EEEE d MMMM yyyy', { locale: it })}
+                              {format(parseISO(booking.date), 'EEEE d MMMM yyyy', { locale: dateLocale })}
                             </p>
                             <p className="text-sm text-indigo-600 mt-1 font-medium">
                               {booking.user_name} ({booking.user_email})

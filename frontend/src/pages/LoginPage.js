@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -8,6 +9,7 @@ import { Loader2, LogIn } from 'lucide-react';
 
 export default function LoginPage() {
   const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -50,8 +52,8 @@ export default function LoginPage() {
       >
         <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-indigo-500/20" />
         <div className="absolute bottom-8 left-8 right-8 text-white">
-          <h1 className="text-4xl font-extrabold mb-2">CoWork Desk</h1>
-          <p className="text-lg opacity-90">Prenota la tua scrivania in modo semplice e veloce</p>
+          <h1 className="text-4xl font-extrabold mb-2">{t('systemName')}</h1>
+          <p className="text-lg opacity-90">{t('loginDescription')}</p>
         </div>
       </div>
 
@@ -63,8 +65,8 @@ export default function LoginPage() {
               <div className="w-16 h-16 bg-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <LogIn className="w-8 h-8 text-white" />
               </div>
-              <h2 className="text-3xl font-extrabold text-slate-900">Bentornato!</h2>
-              <p className="text-slate-500 mt-2">Accedi per prenotare la tua scrivania</p>
+              <h2 className="text-3xl font-extrabold text-slate-900">{t('welcome')}</h2>
+              <p className="text-slate-500 mt-2">{t('loginSubtitle')}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -79,13 +81,13 @@ export default function LoginPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-slate-700 font-semibold">
-                  Email
+                  {t('email')}
                 </Label>
                 <Input
                   id="email"
                   type="email"
                   data-testid="login-email-input"
-                  placeholder="nome@esempio.com"
+                  placeholder={t('emailPlaceholder')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="rounded-xl h-12 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
@@ -95,13 +97,13 @@ export default function LoginPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-slate-700 font-semibold">
-                  Password
+                  {t('password')}
                 </Label>
                 <Input
                   id="password"
                   type="password"
                   data-testid="login-password-input"
-                  placeholder="La tua password"
+                  placeholder={t('passwordPlaceholder')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="rounded-xl h-12 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
@@ -118,17 +120,17 @@ export default function LoginPage() {
                 {loading ? (
                   <>
                     <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Accesso in corso...
+                    {t('loggingIn')}
                   </>
                 ) : (
-                  'Accedi'
+                  t('login')
                 )}
               </Button>
             </form>
           </div>
 
           <p className="text-center text-slate-500 mt-6 text-sm">
-            Contatta l'amministratore per ottenere le credenziali
+            {t('contactAdmin')}
           </p>
         </div>
       </div>
