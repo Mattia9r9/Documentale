@@ -64,6 +64,8 @@ Sistema di prenotazione scrivanie per coworking (12 scrivanie in 2 file da 6). L
 - Tab: Panoramica, Utenti, Scrivanie, Prenotazioni
 - Creazione/eliminazione utenti
 - Gestione disponibilità risorse
+- Assegnazione ruolo admin/utente alla creazione
+- Toggle ruolo admin/utente per utenti esistenti (PUT /api/admin/users/{id}/role)
 
 ### 6. Multi-lingua (17 Apr 2026)
 - 4 lingue: Italiano, Inglese, Francese, Tedesco
@@ -95,7 +97,7 @@ Sistema di prenotazione scrivanie per coworking (12 scrivanie in 2 file da 6). L
 - POST `/api/bookings`, GET `/api/bookings/by-dates`
 - GET/POST `/api/meetings`
 - GET/POST `/api/parking/spots`, `/api/parking/bookings`
-- Admin: `/api/admin/users`, `/api/admin/desks`, `/api/admin/parking`
+- Admin: `/api/admin/users`, `/api/admin/users/{id}/role`, `/api/admin/desks`, `/api/admin/parking`
 
 ## Backlog
 Nessun task pendente dall'utente.
