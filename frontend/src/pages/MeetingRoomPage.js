@@ -175,7 +175,7 @@ export default function MeetingRoomPage() {
     const isSelected = selectedDate && isSameDay(date, selectedDate);
     const isPast = isBefore(date, startOfDay(new Date()));
     
-    let classes = 'w-10 h-10 rounded-xl flex items-center justify-center text-sm font-semibold transition-all cursor-pointer ';
+    let classes = 'w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl flex items-center justify-center text-xs md:text-sm font-semibold transition-all cursor-pointer ';
     
     if (!isSameMonth(date, currentMonth)) {
       classes += 'text-slate-300 ';
@@ -217,77 +217,78 @@ export default function MeetingRoomPage() {
     <div className="min-h-screen bg-slate-50" data-testid="meeting-room-page">
       <Header />
       
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <div className="mb-6">
-          <h1 className="text-3xl font-extrabold text-slate-900">Sala Riunioni</h1>
-          <p className="text-slate-500 mt-1">Prenota la sala riunioni per le tue riunioni</p>
+      <main className="max-w-7xl mx-auto px-2 md:px-4 py-4 md:py-8">
+        <div className="mb-4 md:mb-6">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900">Sala Riunioni</h1>
+          <p className="text-slate-500 mt-1 text-sm md:text-base">Prenota la sala riunioni per le tue riunioni</p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
+        <div className="grid lg:grid-cols-3 gap-4 md:gap-6">
           {/* Calendar */}
           <Card className="card-floating lg:col-span-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-xl font-extrabold text-slate-900">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 md:pb-4">
+              <CardTitle className="text-lg md:text-xl font-extrabold text-slate-900">
                 Calendario
               </CardTitle>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 md:gap-2">
                 <Button 
                   variant="ghost" 
                   size="icon" 
                   onClick={handlePrevMonth}
-                  className="rounded-full"
+                  className="rounded-full h-8 w-8 md:h-10 md:w-10"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
                 </Button>
-                <span className="text-lg font-bold min-w-[150px] text-center">
+                <span className="text-sm md:text-lg font-bold min-w-[100px] md:min-w-[150px] text-center">
                   {format(currentMonth, 'MMMM yyyy', { locale: it })}
                 </span>
                 <Button 
                   variant="ghost" 
                   size="icon" 
                   onClick={handleNextMonth}
-                  className="rounded-full"
+                  className="rounded-full h-8 w-8 md:h-10 md:w-10"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
                 </Button>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 md:p-6 pt-0">
               {loading ? (
-                <div className="flex items-center justify-center h-64">
+                <div className="flex items-center justify-center h-48 md:h-64">
                   <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                 </div>
               ) : (
                 <>
                   {/* Legend */}
-                  <div className="flex flex-wrap gap-4 justify-center text-sm mb-6">
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded bg-emerald-100 border border-emerald-300" />
+                  <div className="flex flex-wrap gap-2 md:gap-4 justify-center text-xs md:text-sm mb-4 md:mb-6">
+                    <div className="flex items-center gap-1 md:gap-2">
+                      <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-emerald-100 border border-emerald-300" />
                       <span className="text-slate-600">Libera</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded bg-amber-400" />
-                      <span className="text-slate-600">Parzialmente occupata</span>
+                    <div className="flex items-center gap-1 md:gap-2">
+                      <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-amber-400" />
+                      <span className="text-slate-600">Parziale</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded bg-rose-400" />
-                      <span className="text-slate-600">Tutta la giornata</span>
+                    <div className="flex items-center gap-1 md:gap-2">
+                      <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-rose-400" />
+                      <span className="text-slate-600">Piena</span>
                     </div>
                   </div>
 
                   {/* Calendar grid */}
-                  <div className="grid grid-cols-7 gap-2 mb-4">
-                    {['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].map(day => (
-                      <div key={day} className="text-center text-sm font-semibold text-slate-500 py-2">
-                        {day}
+                  <div className="grid grid-cols-7 gap-1 md:gap-2 mb-2 md:mb-4">
+                    {['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((day, i) => (
+                      <div key={`${day}-${i}`} className="text-center text-xs md:text-sm font-semibold text-slate-500 py-1 md:py-2">
+                        <span className="md:hidden">{day}</span>
+                        <span className="hidden md:inline">{['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'][i]}</span>
                       </div>
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-7 gap-2">
+                  <div className="grid grid-cols-7 gap-1 md:gap-2">
                     {/* Empty cells for days before month start */}
                     {Array.from({ length: (monthStart.getDay() + 6) % 7 }).map((_, i) => (
-                      <div key={`empty-${i}`} className="w-10 h-10" />
+                      <div key={`empty-${i}`} className="w-8 h-8 md:w-10 md:h-10" />
                     ))}
                     
                     {calendarDays.map(date => (
@@ -308,10 +309,10 @@ export default function MeetingRoomPage() {
 
           {/* Day detail */}
           <Card className="card-floating">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-xl font-extrabold text-slate-900">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 md:pb-4">
+              <CardTitle className="text-base md:text-xl font-extrabold text-slate-900">
                 {selectedDate 
-                  ? format(selectedDate, 'EEEE d MMMM', { locale: it })
+                  ? format(selectedDate, 'EEE d MMM', { locale: it })
                   : 'Seleziona un giorno'
                 }
               </CardTitle>
@@ -319,26 +320,26 @@ export default function MeetingRoomPage() {
                 <Button
                   onClick={() => setShowBookingForm(true)}
                   data-testid="new-meeting-btn"
-                  className="btn-primary"
+                  className="btn-primary text-xs md:text-sm"
                   size="sm"
                 >
-                  <Plus className="w-4 h-4 mr-1" />
+                  <Plus className="w-3 h-3 md:w-4 md:h-4 mr-1" />
                   Prenota
                 </Button>
               )}
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 md:p-6 pt-0">
               {!selectedDate ? (
-                <div className="text-center py-8 text-slate-400">
-                  <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                  <p>Clicca su un giorno per vedere il dettaglio</p>
+                <div className="text-center py-6 md:py-8 text-slate-400">
+                  <Users className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-2 md:mb-3 opacity-50" />
+                  <p className="text-sm md:text-base">Clicca su un giorno per vedere il dettaglio</p>
                 </div>
               ) : dayLoading ? (
-                <div className="flex items-center justify-center h-48">
+                <div className="flex items-center justify-center h-32 md:h-48">
                   <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-2 md:space-y-4">
                   {/* Timeline */}
                   <div className="space-y-1">
                     {WORKING_HOURS.map(hour => {
@@ -348,7 +349,7 @@ export default function MeetingRoomPage() {
                       return (
                         <div
                           key={hour}
-                          className={`flex items-center gap-2 p-2 rounded-lg text-sm ${
+                          className={`flex items-center gap-1 md:gap-2 p-1.5 md:p-2 rounded-lg text-xs md:text-sm ${
                             isOccupied 
                               ? booking?.is_mine 
                                 ? 'bg-blue-100 text-blue-800' 
@@ -356,17 +357,17 @@ export default function MeetingRoomPage() {
                               : 'bg-slate-50 text-slate-600'
                           }`}
                         >
-                          <Clock className="w-4 h-4" />
-                          <span className="font-mono w-16">{hour}:00</span>
+                          <Clock className="w-3 h-3 md:w-4 md:h-4" />
+                          <span className="font-mono w-10 md:w-16">{hour}:00</span>
                           {booking && booking.start_hour === hour && (
-                            <div className="flex-1 flex items-center justify-between">
-                              <div>
+                            <div className="flex-1 flex items-center justify-between min-w-0">
+                              <div className="truncate">
                                 <span className="font-semibold">{booking.title}</span>
-                                <span className="text-xs ml-2">
-                                  ({booking.start_hour}:00 - {booking.end_hour}:00)
+                                <span className="text-[10px] md:text-xs ml-1 md:ml-2 hidden sm:inline">
+                                  ({booking.start_hour}-{booking.end_hour})
                                 </span>
                                 {isAdmin && (
-                                  <span className="text-xs ml-2 opacity-70">
+                                  <span className="text-[10px] md:text-xs ml-1 md:ml-2 opacity-70 hidden md:inline">
                                     - {booking.user_name}
                                   </span>
                                 )}
@@ -376,16 +377,16 @@ export default function MeetingRoomPage() {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleCancelBooking(booking.id)}
-                                  className="h-6 w-6 text-rose-500 hover:text-rose-700"
+                                  className="h-5 w-5 md:h-6 md:w-6 text-rose-500 hover:text-rose-700 flex-shrink-0"
                                   data-testid={`cancel-meeting-${booking.id}`}
                                 >
-                                  <Trash2 className="w-3 h-3" />
+                                  <Trash2 className="w-2.5 h-2.5 md:w-3 md:h-3" />
                                 </Button>
                               )}
                             </div>
                           )}
                           {!isOccupied && (
-                            <span className="text-slate-400">Disponibile</span>
+                            <span className="text-slate-400 text-xs">Libero</span>
                           )}
                         </div>
                       );
