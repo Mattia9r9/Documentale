@@ -144,6 +144,11 @@ const translations = {
     userDeleted: 'Utente eliminato',
     parkingActivated: 'Parcheggio {spot} attivato',
     parkingDeactivated: 'Parcheggio {spot} disattivato',
+    roleAdmin: 'Amministratore',
+    roleUser: 'Utente',
+    setAsAdmin: 'Imposta come amministratore',
+    roleUpdated: 'Ruolo aggiornato',
+    cannotChangeOwnRole: 'Non puoi cambiare il tuo ruolo',
   },
 
   en: {
@@ -279,6 +284,11 @@ const translations = {
     userDeleted: 'User deleted',
     parkingActivated: 'Parking {spot} activated',
     parkingDeactivated: 'Parking {spot} deactivated',
+    roleAdmin: 'Administrator',
+    roleUser: 'User',
+    setAsAdmin: 'Set as administrator',
+    roleUpdated: 'Role updated',
+    cannotChangeOwnRole: 'Cannot change your own role',
   },
 
   fr: {
@@ -414,6 +424,11 @@ const translations = {
     userDeleted: 'Utilisateur supprime',
     parkingActivated: 'Parking {spot} active',
     parkingDeactivated: 'Parking {spot} desactive',
+    roleAdmin: 'Administrateur',
+    roleUser: 'Utilisateur',
+    setAsAdmin: 'Definir comme administrateur',
+    roleUpdated: 'Role mis a jour',
+    cannotChangeOwnRole: 'Vous ne pouvez pas changer votre propre role',
   },
 
   de: {
@@ -549,6 +564,11 @@ const translations = {
     userDeleted: 'Benutzer geloscht',
     parkingActivated: 'Parkplatz {spot} aktiviert',
     parkingDeactivated: 'Parkplatz {spot} deaktiviert',
+    roleAdmin: 'Administrator',
+    roleUser: 'Benutzer',
+    setAsAdmin: 'Als Administrator festlegen',
+    roleUpdated: 'Rolle aktualisiert',
+    cannotChangeOwnRole: 'Sie konnen Ihre eigene Rolle nicht andern',
   }
 };
 

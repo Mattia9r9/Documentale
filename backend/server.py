@@ -99,6 +99,10 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str
     name: str
+    role: Optional[str] = "user"
+
+class UserRoleUpdate(BaseModel):
+    role: str
 
 class UserResponse(BaseModel):
     id: str
@@ -195,11 +199,13 @@ async def create_user(data: UserCreate, request: Request):
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
     
+    role = data.role if data.role in ("user", "admin") else "user"
+    
     user_doc = {
         "email": email,
         "password_hash": hash_password(data.password),
         "name": data.name,
-        "role": "user",
+        "role": role,
         "created_at": datetime.now(timezone.utc)
     }
     
@@ -209,7 +215,7 @@ async def create_user(data: UserCreate, request: Request):
         id=str(result.inserted_id),
         email=email,
         name=data.name,
-        role="user",
+        role=role,
         created_at=user_doc["created_at"]
     )
 
@@ -228,6 +234,25 @@ async def list_users(request: Request):
         )
         for u in users
     ]
+
+@api_router.put("/admin/users/{user_id}/role")
+async def update_user_role(user_id: str, data: UserRoleUpdate, request: Request):
+    admin = await get_admin_user(request)
+    
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Cannot change your own role")
+    
+    if data.role not in ("user", "admin"):
+        raise HTTPException(status_code=400, detail="Invalid role")
+    
+    result = await db.users.update_one(
+        {"_id": ObjectId(user_id)},
+        {"$set": {"role": data.role}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {"message": f"Role updated to {data.role}"}
 
 @api_router.delete("/admin/users/{user_id}")
 async def delete_user(user_id: str, request: Request):

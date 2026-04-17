@@ -47,7 +47,7 @@ export default function AdminDashboard() {
   }, [dateRange]);
   
   const [newUserOpen, setNewUserOpen] = useState(false);
-  const [newUser, setNewUser] = useState({ name: '', email: '', password: '' });
+  const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'user' });
   const [creatingUser, setCreatingUser] = useState(false);
 
   const fetchDesks = useCallback(async () => {
@@ -171,7 +171,7 @@ export default function AdminDashboard() {
         { withCredentials: true }
       );
       toast.success(t('userCreatedSuccess'));
-      setNewUser({ name: '', email: '', password: '' });
+      setNewUser({ name: '', email: '', password: '', role: 'user' });
       setNewUserOpen(false);
       await fetchUsers();
     } catch (e) {
@@ -189,6 +189,22 @@ export default function AdminDashboard() {
       await axios.delete(`${API_URL}/api/admin/users/${userId}`, { withCredentials: true });
       toast.success(t('userDeleted'));
       await Promise.all([fetchUsers(), fetchAllBookings()]);
+    } catch (e) {
+      const errorMsg = e.response?.data?.detail || t('error');
+      toast.error(errorMsg);
+    }
+  };
+
+  const handleToggleUserRole = async (userId, currentRole) => {
+    const newRole = currentRole === 'admin' ? 'user' : 'admin';
+    try {
+      await axios.put(
+        `${API_URL}/api/admin/users/${userId}/role`,
+        { role: newRole },
+        { withCredentials: true }
+      );
+      toast.success(t('roleUpdated'));
+      await fetchUsers();
     } catch (e) {
       const errorMsg = e.response?.data?.detail || t('error');
       toast.error(errorMsg);
@@ -402,6 +418,17 @@ export default function AdminDashboard() {
                           minLength={6}
                         />
                       </div>
+                      <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
+                        <Label htmlFor="new-user-admin" className="font-semibold cursor-pointer">
+                          {t('setAsAdmin')}
+                        </Label>
+                        <Switch
+                          id="new-user-admin"
+                          checked={newUser.role === 'admin'}
+                          onCheckedChange={(checked) => setNewUser({ ...newUser, role: checked ? 'admin' : 'user' })}
+                          data-testid="new-user-admin-switch"
+                        />
+                      </div>
                       <Button 
                         type="submit" 
                         data-testid="create-user-submit"
@@ -453,28 +480,32 @@ export default function AdminDashboard() {
                               </p>
                             </div>
                           </div>
-                          {u.role !== 'admin' && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              data-testid={`delete-user-${u.id}`}
-                              onClick={() => handleDeleteUser(u.id)}
-                              className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            data-testid={`delete-user-${u.id}`}
+                            onClick={() => handleDeleteUser(u.id)}
+                            className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-full"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
-                        <div className="mt-3 flex items-center gap-2">
-                          {u.role === 'admin' ? (
-                            <span className="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded-full font-bold">
-                              {t('administrator')}
-                            </span>
-                          ) : (
-                            <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-bold">
-                              {t('user')}
-                            </span>
-                          )}
+                        <div className="mt-3 flex items-center justify-between">
+                          <span className={`text-xs px-2 py-1 rounded-full font-bold ${
+                            u.role === 'admin' 
+                              ? 'bg-yellow-100 text-yellow-700' 
+                              : 'bg-blue-100 text-blue-700'
+                          }`}>
+                            {u.role === 'admin' ? t('administrator') : t('user')}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-500">{t('admin')}</span>
+                            <Switch
+                              checked={u.role === 'admin'}
+                              onCheckedChange={() => handleToggleUserRole(u.id, u.role)}
+                              data-testid={`user-role-switch-${u.id}`}
+                            />
+                          </div>
                         </div>
                       </div>
                     ))}
