@@ -18,9 +18,9 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 // Parking spots based on the map image
 // Zone A: top-left (spots 1, 2 - horizontal pair)
-// Zone B: center (spot 3 on top, spots 41, 42, 43 below forming L-shape)
-// Zone C: bottom-right (spots 50, 51 - vertical pair)
-const PARKING_SPOT_IDS = [1, 2, 3, 41, 42, 43, 50, 51];
+// Zone B: center (spot 84 on top, spots 41, 42, 43 below forming L-shape)
+// Zone C: bottom-right (spots 10A, 10B - vertical pair)
+const PARKING_SPOT_IDS = ['1', '2', '84', '41', '42', '43', '10A', '10B'];
 
 export default function ParkingPage() {
   const { isAdmin } = useAuth();
@@ -334,30 +334,30 @@ export default function ParkingPage() {
                   <div className="absolute top-4 md:top-6 left-4 md:left-6">
                     <p className="text-[10px] md:text-xs font-bold text-slate-500 mb-1 md:mb-2">Zona A</p>
                     <div className="flex gap-1 md:gap-2">
-                      {renderSpot(1)}
-                      {renderSpot(2)}
+                      {renderSpot('1')}
+                      {renderSpot('2')}
                     </div>
                   </div>
 
-                  {/* Zone B - Center (L-shape: 3 on top, 41-42-43 below) */}
+                  {/* Zone B - Center (L-shape: 84 on top, 41-42-43 below) */}
                   <div className="absolute top-1/4 left-1/4 md:left-1/3">
                     <p className="text-[10px] md:text-xs font-bold text-slate-500 mb-1 md:mb-2">Zona B</p>
                     <div className="flex flex-col gap-1 md:gap-2">
-                      {renderSpot(3)}
+                      {renderSpot('84')}
                       <div className="flex gap-1 md:gap-2">
-                        {renderSpot(41)}
-                        {renderSpot(42)}
-                        {renderSpot(43)}
+                        {renderSpot('41')}
+                        {renderSpot('42')}
+                        {renderSpot('43')}
                       </div>
                     </div>
                   </div>
 
-                  {/* Zone C - Bottom Right (spots 50, 51 vertical) */}
+                  {/* Zone C - Bottom Right (spots 10A, 10B vertical) */}
                   <div className="absolute bottom-4 md:bottom-6 right-4 md:right-6">
                     <p className="text-[10px] md:text-xs font-bold text-slate-500 mb-1 md:mb-2">Zona C</p>
                     <div className="flex flex-col gap-1 md:gap-2">
-                      {renderSpot(50)}
-                      {renderSpot(51)}
+                      {renderSpot('10A')}
+                      {renderSpot('10B')}
                     </div>
                   </div>
 

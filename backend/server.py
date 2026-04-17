@@ -596,12 +596,12 @@ async def get_all_meeting_room_bookings(request: Request):
 
 # Parking spots configuration: 8 spots in 3 zones (based on map image)
 # Zone A (top-left): spots 1, 2 (horizontal pair)
-# Zone B (center): spot 3 (top) + spots 41, 42, 43 (L-shape below)
-# Zone C (bottom-right): spots 50, 51 (vertical pair)
-PARKING_SPOTS = [1, 2, 3, 41, 42, 43, 50, 51]
+# Zone B (center): spot 84 (top) + spots 41, 42, 43 (L-shape below)
+# Zone C (bottom-right): spots 10A, 10B (vertical pair)
+PARKING_SPOTS = [1, 2, 84, 41, 42, 43, "10A", "10B"]
 
 class ParkingBookingCreate(BaseModel):
-    spot_id: int
+    spot_id: str
     date: str  # YYYY-MM-DD
     period: str  # "morning", "afternoon", "full_day"
 
@@ -614,33 +614,34 @@ async def get_parking_spots():
     # Initialize spots if not exist
     if len(spots_db) == 0:
         spot_docs = [
-            {"spot_id": spot_id, "is_available": True}
+            {"spot_id": str(spot_id), "is_available": True}
             for spot_id in PARKING_SPOTS
         ]
         await db.parking_spots.insert_many(spot_docs)
         spots_db = spot_docs
     
     # Create dict for quick lookup
-    spots_dict = {s["spot_id"]: s["is_available"] for s in spots_db}
+    spots_dict = {str(s["spot_id"]): s["is_available"] for s in spots_db}
     
     return {
         "spots": [
-            {"spot_id": spot_id, "is_available": spots_dict.get(spot_id, True)}
+            {"spot_id": str(spot_id), "is_available": spots_dict.get(str(spot_id), True)}
             for spot_id in PARKING_SPOTS
         ],
         "zones": {
-            "A": {"name": "Zona A", "spots": [1, 2], "position": "top-left"},
-            "B": {"name": "Zona B", "spots": [3, 41, 42, 43], "position": "center"},
-            "C": {"name": "Zona C", "spots": [50, 51], "position": "bottom-right"}
+            "A": {"name": "Zona A", "spots": ["1", "2"], "position": "top-left"},
+            "B": {"name": "Zona B", "spots": ["84", "41", "42", "43"], "position": "center"},
+            "C": {"name": "Zona C", "spots": ["10A", "10B"], "position": "bottom-right"}
         }
     }
 
 @api_router.put("/admin/parking/spots/{spot_id}")
-async def update_parking_spot_availability(spot_id: int, data: DeskUpdate, request: Request):
+async def update_parking_spot_availability(spot_id: str, data: DeskUpdate, request: Request):
     """Admin: Toggle parking spot availability"""
     await get_admin_user(request)
     
-    if spot_id not in PARKING_SPOTS:
+    valid_spots = [str(s) for s in PARKING_SPOTS]
+    if spot_id not in valid_spots:
         raise HTTPException(status_code=400, detail="Posto parcheggio non valido")
     
     await db.parking_spots.update_one(
@@ -656,7 +657,8 @@ async def create_parking_booking(data: ParkingBookingCreate, request: Request):
     user = await get_current_user(request)
     
     # Validate spot
-    if data.spot_id not in PARKING_SPOTS:
+    valid_spots = [str(s) for s in PARKING_SPOTS]
+    if data.spot_id not in valid_spots:
         raise HTTPException(status_code=400, detail="Posto parcheggio non valido")
     
     # Check if spot is available for booking
