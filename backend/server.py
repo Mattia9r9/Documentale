@@ -112,7 +112,8 @@ class UserResponse(BaseModel):
     created_at: Optional[datetime] = None
 
 class DeskUpdate(BaseModel):
-    is_available: bool
+    is_available: Optional[bool] = None
+    has_monitor: Optional[bool] = None
 
 class BookingCreate(BaseModel):
     desk_id: int
@@ -279,25 +280,39 @@ async def get_desks():
     # Initialize desks if not exist
     if len(desks) == 0:
         desk_docs = [
-            {"desk_id": i, "is_available": True}
+            {"desk_id": i, "is_available": True, "has_monitor": False}
             for i in range(1, 13)
         ]
         await db.desks.insert_many(desk_docs)
         desks = desk_docs
     
+    # Ensure has_monitor field exists for all desks
+    for desk in desks:
+        if "has_monitor" not in desk:
+            desk["has_monitor"] = False
+    
     return desks
 
 @api_router.put("/admin/desks/{desk_id}")
-async def update_desk_availability(desk_id: int, data: DeskUpdate, request: Request):
+async def update_desk(desk_id: int, data: DeskUpdate, request: Request):
     await get_admin_user(request)
+    
+    update_fields = {}
+    if data.is_available is not None:
+        update_fields["is_available"] = data.is_available
+    if data.has_monitor is not None:
+        update_fields["has_monitor"] = data.has_monitor
+    
+    if not update_fields:
+        raise HTTPException(status_code=400, detail="No fields to update")
     
     result = await db.desks.update_one(
         {"desk_id": desk_id},
-        {"$set": {"is_available": data.is_available}},
+        {"$set": update_fields},
         upsert=True
     )
     
-    return {"desk_id": desk_id, "is_available": data.is_available}
+    return {"desk_id": desk_id, **update_fields}
 
 # ===== BOOKINGS =====
 

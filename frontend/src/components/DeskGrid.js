@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '../lib/utils';
 import { useLanguage } from '../contexts/LanguageContext';
+import { Monitor } from 'lucide-react';
 
 export default function DeskGrid({ 
   desks, 
@@ -80,6 +81,9 @@ export default function DeskGrid({
         tabIndex={canClick ? 0 : -1}
         aria-label={`${t('desk')} ${desk.desk_id} - ${status}`}
       >
+        {desk.has_monitor && (
+          <Monitor className="w-3 h-3 md:w-4 md:h-4 absolute top-1 right-1 opacity-70" />
+        )}
         <span className="text-2xl font-extrabold">{desk.desk_id}</span>
         
         {status === 'unavailable' && (
@@ -137,6 +141,10 @@ export default function DeskGrid({
         <div className="flex items-center gap-1 md:gap-2">
           <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-slate-200" style={{backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(148, 163, 184, 0.3) 2px, rgba(148, 163, 184, 0.3) 4px)'}} />
           <span className="text-slate-600">{t('notActive')}</span>
+        </div>
+        <div className="flex items-center gap-1 md:gap-2">
+          <Monitor className="w-3 h-3 md:w-4 md:h-4 text-slate-500" />
+          <span className="text-slate-600">{t('monitor')}</span>
         </div>
       </div>
 

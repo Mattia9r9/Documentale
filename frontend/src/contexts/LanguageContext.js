@@ -149,6 +149,10 @@ const translations = {
     setAsAdmin: 'Imposta come amministratore',
     roleUpdated: 'Ruolo aggiornato',
     cannotChangeOwnRole: 'Non puoi cambiare il tuo ruolo',
+    monitor: 'Monitor',
+    hasMonitor: 'Monitor',
+    withMonitor: 'Con monitor',
+    withoutMonitor: 'Senza monitor',
   },
 
   en: {
@@ -289,6 +293,10 @@ const translations = {
     setAsAdmin: 'Set as administrator',
     roleUpdated: 'Role updated',
     cannotChangeOwnRole: 'Cannot change your own role',
+    monitor: 'Monitor',
+    hasMonitor: 'Monitor',
+    withMonitor: 'With monitor',
+    withoutMonitor: 'Without monitor',
   },
 
   fr: {
@@ -569,6 +577,10 @@ const translations = {
     setAsAdmin: 'Als Administrator festlegen',
     roleUpdated: 'Rolle aktualisiert',
     cannotChangeOwnRole: 'Sie konnen Ihre eigene Rolle nicht andern',
+    monitor: 'Monitor',
+    hasMonitor: 'Monitor',
+    withMonitor: 'Mit Monitor',
+    withoutMonitor: 'Ohne Monitor',
   }
 };
 

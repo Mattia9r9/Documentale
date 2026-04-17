@@ -20,7 +20,7 @@
 
 /* Desk item styles */
 .desk-item {
-    @apply rounded-xl md:rounded-2xl flex flex-col items-center justify-center 
+    @apply rounded-xl md:rounded-2xl flex flex-col items-center justify-center relative
            transition-all duration-300 cursor-pointer font-bold text-sm md:text-lg;
     width: 70px;
     height: 56px;

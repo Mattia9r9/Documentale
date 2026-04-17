@@ -23,7 +23,8 @@ import {
   Trash2, 
   BookOpen,
   Mail,
-  User
+  User,
+  Monitor
 } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -155,6 +156,19 @@ export default function AdminDashboard() {
       );
       await fetchDesks();
       toast.success(isAvailable ? t('deskActivated', { desk: deskId }) : t('deskDeactivated', { desk: deskId }));
+    } catch (e) {
+      toast.error(t('error'));
+    }
+  };
+
+  const handleDeskMonitorToggle = async (deskId, hasMonitor) => {
+    try {
+      await axios.put(
+        `${API_URL}/api/admin/desks/${deskId}`,
+        { has_monitor: hasMonitor },
+        { withCredentials: true }
+      );
+      await fetchDesks();
     } catch (e) {
       toast.error(t('error'));
     }
@@ -532,23 +546,36 @@ export default function AdminDashboard() {
                     <div
                       key={desk.desk_id}
                       data-testid={`desk-toggle-${desk.desk_id}`}
-                      className={`rounded-2xl p-4 flex items-center justify-between ${
+                      className={`rounded-2xl p-4 ${
                         desk.is_available 
                           ? 'bg-emerald-50 border-2 border-emerald-200' 
                           : 'bg-slate-100 border-2 border-slate-200'
                       }`}
                     >
-                      <div>
-                        <p className="font-bold text-slate-900">{t('desk')} {desk.desk_id}</p>
-                        <p className={`text-sm ${desk.is_available ? 'text-emerald-600' : 'text-slate-400'}`}>
-                          {desk.is_available ? t('active') : t('disabled')}
-                        </p>
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <p className="font-bold text-slate-900">{t('desk')} {desk.desk_id}</p>
+                          <p className={`text-sm ${desk.is_available ? 'text-emerald-600' : 'text-slate-400'}`}>
+                            {desk.is_available ? t('active') : t('disabled')}
+                          </p>
+                        </div>
+                        <Switch
+                          checked={desk.is_available}
+                          onCheckedChange={(checked) => handleDeskToggle(desk.desk_id, checked)}
+                          data-testid={`desk-switch-${desk.desk_id}`}
+                        />
                       </div>
-                      <Switch
-                        checked={desk.is_available}
-                        onCheckedChange={(checked) => handleDeskToggle(desk.desk_id, checked)}
-                        data-testid={`desk-switch-${desk.desk_id}`}
-                      />
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                        <div className="flex items-center gap-1.5 text-sm text-slate-600">
+                          <Monitor className="w-4 h-4" />
+                          <span>{t('monitor')}</span>
+                        </div>
+                        <Switch
+                          checked={desk.has_monitor || false}
+                          onCheckedChange={(checked) => handleDeskMonitorToggle(desk.desk_id, checked)}
+                          data-testid={`desk-monitor-switch-${desk.desk_id}`}
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
