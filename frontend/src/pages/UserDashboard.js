@@ -150,37 +150,37 @@ export default function UserDashboard() {
     <div className="min-h-screen bg-slate-50" data-testid="user-dashboard">
       <Header />
       
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <Tabs defaultValue="book" className="space-y-6">
-          <TabsList className="bg-white rounded-full p-1 shadow-sm">
+      <main className="max-w-7xl mx-auto px-2 md:px-4 py-4 md:py-8">
+        <Tabs defaultValue="book" className="space-y-4 md:space-y-6">
+          <TabsList className="bg-white rounded-full p-1 shadow-sm w-full justify-center">
             <TabsTrigger 
               value="book" 
               data-testid="tab-book"
-              className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
+              className="rounded-full px-3 md:px-6 text-xs md:text-sm data-[state=active]:bg-blue-500 data-[state=active]:text-white"
             >
-              <CalendarDays className="w-4 h-4 mr-2" />
+              <CalendarDays className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" />
               Prenota
             </TabsTrigger>
             <TabsTrigger 
               value="my-bookings" 
               data-testid="tab-my-bookings"
-              className="rounded-full px-6 data-[state=active]:bg-blue-500 data-[state=active]:text-white"
+              className="rounded-full px-3 md:px-6 text-xs md:text-sm data-[state=active]:bg-blue-500 data-[state=active]:text-white"
             >
-              <BookOpen className="w-4 h-4 mr-2" />
-              Le mie prenotazioni
+              <BookOpen className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" />
+              <span className="hidden sm:inline">Le mie </span>prenotazioni
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="book" className="space-y-6 animate-fade-in-up">
-            <div className="grid lg:grid-cols-3 gap-6">
+          <TabsContent value="book" className="space-y-4 md:space-y-6 animate-fade-in-up">
+            <div className="grid lg:grid-cols-3 gap-4 md:gap-6">
               {/* Calendar */}
               <Card className="card-floating lg:col-span-1">
-                <CardHeader>
-                  <CardTitle className="text-xl font-extrabold text-slate-900">
+                <CardHeader className="pb-2 md:pb-4">
+                  <CardTitle className="text-lg md:text-xl font-extrabold text-slate-900">
                     Seleziona il periodo
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-3 md:p-6 pt-0">
                   <Calendar
                     mode="range"
                     selected={dateRange}
@@ -219,12 +219,12 @@ export default function UserDashboard() {
 
               {/* Desk Grid */}
               <Card className="card-floating lg:col-span-2">
-                <CardHeader>
-                  <CardTitle className="text-xl font-extrabold text-slate-900">
+                <CardHeader className="pb-2 md:pb-4">
+                  <CardTitle className="text-lg md:text-xl font-extrabold text-slate-900">
                     Mappa delle scrivanie
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-3 md:p-6 pt-0">
                   <DeskGrid
                     desks={desks}
                     bookings={bookings}
@@ -235,12 +235,12 @@ export default function UserDashboard() {
                   />
                   
                   {selectedDesk && selectedDates.length > 0 && (
-                    <div className="mt-6 p-4 bg-indigo-50 rounded-2xl flex items-center justify-between animate-fade-in-up">
+                    <div className="mt-4 md:mt-6 p-3 md:p-4 bg-indigo-50 rounded-xl md:rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-fade-in-up">
                       <div>
-                        <p className="font-bold text-indigo-900">
+                        <p className="font-bold text-indigo-900 text-sm md:text-base">
                           Scrivania {selectedDesk} selezionata
                         </p>
-                        <p className="text-sm text-indigo-600">
+                        <p className="text-xs md:text-sm text-indigo-600">
                           Dal {format(dateRange.from, 'dd/MM/yyyy', { locale: it })}
                           {dateRange.to && dateRange.to !== dateRange.from && (
                             <> al {format(dateRange.to, 'dd/MM/yyyy', { locale: it })}</>
@@ -252,12 +252,12 @@ export default function UserDashboard() {
                         onClick={handleBooking}
                         disabled={bookingLoading}
                         data-testid="confirm-booking-btn"
-                        className="btn-primary"
+                        className="btn-primary w-full sm:w-auto text-sm"
                       >
                         {bookingLoading ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          'Conferma Prenotazione'
+                          'Conferma'
                         )}
                       </Button>
                     </div>

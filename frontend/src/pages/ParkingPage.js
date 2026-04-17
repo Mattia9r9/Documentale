@@ -216,7 +216,7 @@ export default function ParkingPage() {
     const { status, isMine } = getSpotStatus(spotId);
     const isSelected = selectedSpot === spotId;
     
-    let classes = 'w-16 h-12 rounded-lg flex flex-col items-center justify-center text-sm font-bold transition-all cursor-pointer border-2 ';
+    let classes = 'w-12 h-10 md:w-16 md:h-12 rounded-lg flex flex-col items-center justify-center text-xs md:text-sm font-bold transition-all cursor-pointer border-2 ';
     
     if (status === 'disabled') {
       classes += 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-60 ';
@@ -247,8 +247,8 @@ export default function ParkingPage() {
         className={getSpotClasses(spotId)}
         onClick={() => handleSpotClick(spotId)}
       >
-        <Car className="w-4 h-4" />
-        <span className="text-xs">{spotId}</span>
+        <Car className="w-3 h-3 md:w-4 md:h-4" />
+        <span className="text-[10px] md:text-xs">{spotId}</span>
       </div>
     );
   };
@@ -257,21 +257,21 @@ export default function ParkingPage() {
     <div className="min-h-screen bg-slate-50" data-testid="parking-page">
       <Header />
       
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <div className="mb-6">
-          <h1 className="text-3xl font-extrabold text-slate-900">Parcheggi</h1>
-          <p className="text-slate-500 mt-1">Prenota il tuo posto auto</p>
+      <main className="max-w-7xl mx-auto px-2 md:px-4 py-4 md:py-8">
+        <div className="mb-4 md:mb-6">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900">Parcheggi</h1>
+          <p className="text-slate-500 mt-1 text-sm md:text-base">Prenota il tuo posto auto</p>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
+        <div className="grid lg:grid-cols-3 gap-4 md:gap-6">
           {/* Calendar */}
           <Card className="card-floating">
-            <CardHeader>
-              <CardTitle className="text-xl font-extrabold text-slate-900">
+            <CardHeader className="pb-2 md:pb-4">
+              <CardTitle className="text-lg md:text-xl font-extrabold text-slate-900">
                 Seleziona la data
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 md:p-6 pt-0">
               <Calendar
                 mode="single"
                 selected={selectedDate}
@@ -294,57 +294,57 @@ export default function ParkingPage() {
 
           {/* Parking Map */}
           <Card className="card-floating lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-xl font-extrabold text-slate-900">
+            <CardHeader className="pb-2 md:pb-4">
+              <CardTitle className="text-lg md:text-xl font-extrabold text-slate-900">
                 Mappa Parcheggi
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 md:p-6 pt-0">
               {/* Legend */}
-              <div className="flex flex-wrap gap-4 justify-center text-sm mb-6">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded bg-emerald-100 border border-emerald-300" />
+              <div className="flex flex-wrap gap-2 md:gap-4 justify-center text-xs md:text-sm mb-4 md:mb-6">
+                <div className="flex items-center gap-1 md:gap-2">
+                  <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-emerald-100 border border-emerald-300" />
                   <span className="text-slate-600">Libero</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded bg-amber-100 border border-amber-300" />
+                <div className="flex items-center gap-1 md:gap-2">
+                  <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-amber-100 border border-amber-300" />
                   <span className="text-slate-600">Parziale</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded bg-rose-100 border border-rose-300" />
+                <div className="flex items-center gap-1 md:gap-2">
+                  <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-rose-100 border border-rose-300" />
                   <span className="text-slate-600">Occupato</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded bg-blue-100 border border-blue-300" />
+                <div className="flex items-center gap-1 md:gap-2">
+                  <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-blue-100 border border-blue-300" />
                   <span className="text-slate-600">Tuo</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded bg-slate-200 border border-slate-300" />
+                <div className="flex items-center gap-1 md:gap-2">
+                  <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-slate-200 border border-slate-300" />
                   <span className="text-slate-600">Non attivo</span>
                 </div>
               </div>
 
               {loading ? (
-                <div className="flex items-center justify-center h-64">
+                <div className="flex items-center justify-center h-48 md:h-64">
                   <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                 </div>
               ) : (
-                <div className="bg-slate-100 rounded-3xl p-6 relative min-h-[400px]">
+                <div className="bg-slate-100 rounded-2xl md:rounded-3xl p-4 md:p-6 relative min-h-[280px] md:min-h-[400px]">
                   {/* Zone A - Top Left (spots 1, 2 horizontal) */}
-                  <div className="absolute top-6 left-6">
-                    <p className="text-xs font-bold text-slate-500 mb-2">Zona A</p>
-                    <div className="flex gap-2">
+                  <div className="absolute top-4 md:top-6 left-4 md:left-6">
+                    <p className="text-[10px] md:text-xs font-bold text-slate-500 mb-1 md:mb-2">Zona A</p>
+                    <div className="flex gap-1 md:gap-2">
                       {renderSpot(1)}
                       {renderSpot(2)}
                     </div>
                   </div>
 
                   {/* Zone B - Center (L-shape: 3 on top, 41-42-43 below) */}
-                  <div className="absolute top-1/4 left-1/3">
-                    <p className="text-xs font-bold text-slate-500 mb-2">Zona B</p>
-                    <div className="flex flex-col gap-2">
+                  <div className="absolute top-1/4 left-1/4 md:left-1/3">
+                    <p className="text-[10px] md:text-xs font-bold text-slate-500 mb-1 md:mb-2">Zona B</p>
+                    <div className="flex flex-col gap-1 md:gap-2">
                       {renderSpot(3)}
-                      <div className="flex gap-2">
+                      <div className="flex gap-1 md:gap-2">
                         {renderSpot(41)}
                         {renderSpot(42)}
                         {renderSpot(43)}
@@ -353,16 +353,16 @@ export default function ParkingPage() {
                   </div>
 
                   {/* Zone C - Bottom Right (spots 50, 51 vertical) */}
-                  <div className="absolute bottom-6 right-6">
-                    <p className="text-xs font-bold text-slate-500 mb-2">Zona C</p>
-                    <div className="flex flex-col gap-2">
+                  <div className="absolute bottom-4 md:bottom-6 right-4 md:right-6">
+                    <p className="text-[10px] md:text-xs font-bold text-slate-500 mb-1 md:mb-2">Zona C</p>
+                    <div className="flex flex-col gap-1 md:gap-2">
                       {renderSpot(50)}
                       {renderSpot(51)}
                     </div>
                   </div>
 
                   {/* Area indicator */}
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-slate-300 text-xs font-medium">
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-slate-300 text-[10px] md:text-xs font-medium">
                     Area comune
                   </div>
                 </div>
@@ -370,52 +370,52 @@ export default function ParkingPage() {
 
               {/* Booking panel */}
               {selectedSpot && selectedDate && (
-                <div className="mt-6 p-4 bg-indigo-50 rounded-2xl animate-fade-in-up">
-                  <p className="font-bold text-indigo-900 mb-3">
+                <div className="mt-4 md:mt-6 p-3 md:p-4 bg-indigo-50 rounded-xl md:rounded-2xl animate-fade-in-up">
+                  <p className="font-bold text-indigo-900 mb-2 md:mb-3 text-sm md:text-base">
                     Parcheggio {selectedSpot} - {format(selectedDate, 'dd/MM/yyyy')}
                   </p>
                   
-                  <div className="mb-4">
-                    <p className="text-sm text-indigo-700 mb-2">Seleziona il periodo:</p>
+                  <div className="mb-3 md:mb-4">
+                    <p className="text-xs md:text-sm text-indigo-700 mb-2">Seleziona il periodo:</p>
                     <RadioGroup 
                       value={selectedPeriod} 
                       onValueChange={setSelectedPeriod}
-                      className="flex flex-wrap gap-4"
+                      className="flex flex-wrap gap-2 md:gap-4"
                     >
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-1 md:space-x-2">
                         <RadioGroupItem 
                           value="morning" 
                           id="morning" 
                           disabled={!canBookPeriod(selectedSpot, 'morning')}
                           data-testid="period-morning"
                         />
-                        <Label htmlFor="morning" className="flex items-center gap-1 cursor-pointer">
-                          <Sun className="w-4 h-4 text-yellow-500" />
+                        <Label htmlFor="morning" className="flex items-center gap-1 cursor-pointer text-xs md:text-sm">
+                          <Sun className="w-3 h-3 md:w-4 md:h-4 text-yellow-500" />
                           Mattino
                         </Label>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-1 md:space-x-2">
                         <RadioGroupItem 
                           value="afternoon" 
                           id="afternoon"
                           disabled={!canBookPeriod(selectedSpot, 'afternoon')}
                           data-testid="period-afternoon"
                         />
-                        <Label htmlFor="afternoon" className="flex items-center gap-1 cursor-pointer">
-                          <Moon className="w-4 h-4 text-indigo-500" />
+                        <Label htmlFor="afternoon" className="flex items-center gap-1 cursor-pointer text-xs md:text-sm">
+                          <Moon className="w-3 h-3 md:w-4 md:h-4 text-indigo-500" />
                           Pomeriggio
                         </Label>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-1 md:space-x-2">
                         <RadioGroupItem 
                           value="full_day" 
                           id="full_day"
                           disabled={!canBookPeriod(selectedSpot, 'full_day')}
                           data-testid="period-full-day"
                         />
-                        <Label htmlFor="full_day" className="flex items-center gap-1 cursor-pointer">
-                          <CalendarIcon className="w-4 h-4 text-emerald-500" />
-                          Giornata intera
+                        <Label htmlFor="full_day" className="flex items-center gap-1 cursor-pointer text-xs md:text-sm">
+                          <CalendarIcon className="w-3 h-3 md:w-4 md:h-4 text-emerald-500" />
+                          Giornata
                         </Label>
                       </div>
                     </RadioGroup>
@@ -425,12 +425,12 @@ export default function ParkingPage() {
                     onClick={handleBooking}
                     disabled={bookingLoading || !canBookPeriod(selectedSpot, selectedPeriod)}
                     data-testid="confirm-parking-btn"
-                    className="btn-primary"
+                    className="btn-primary w-full sm:w-auto text-sm"
                   >
                     {bookingLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      'Conferma Prenotazione'
+                      'Conferma'
                     )}
                   </Button>
                 </div>
@@ -441,11 +441,11 @@ export default function ParkingPage() {
 
         {/* Admin: Manage Parking Availability */}
         {isAdmin && (
-          <Card className="card-floating mt-6">
-            <CardHeader>
-              <CardTitle className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                <Settings className="w-5 h-5" />
-                Gestione Disponibilità Parcheggi
+          <Card className="card-floating mt-4 md:mt-6">
+            <CardHeader className="pb-2 md:pb-4">
+              <CardTitle className="text-lg md:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <Settings className="w-4 h-4 md:w-5 md:h-5" />
+                Gestione Parcheggi
               </CardTitle>
             </CardHeader>
             <CardContent>

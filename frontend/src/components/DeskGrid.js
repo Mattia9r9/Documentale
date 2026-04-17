@@ -117,56 +117,56 @@ export default function DeskGrid({
 
   return (
     <div className="space-y-4">
-      {/* Legend */}
-      <div className="flex flex-wrap gap-4 justify-center text-sm mb-6">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-emerald-400" />
+      {/* Legend - responsive */}
+      <div className="flex flex-wrap gap-2 md:gap-4 justify-center text-xs md:text-sm mb-4 md:mb-6">
+        <div className="flex items-center gap-1 md:gap-2">
+          <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-emerald-400" />
           <span className="text-slate-600">Disponibile</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-rose-400" />
+        <div className="flex items-center gap-1 md:gap-2">
+          <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-rose-400" />
           <span className="text-slate-600">Occupata</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-blue-500" />
-          <span className="text-slate-600">La tua prenotazione</span>
+        <div className="flex items-center gap-1 md:gap-2">
+          <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-blue-500" />
+          <span className="text-slate-600">Tua</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-indigo-500" />
+        <div className="flex items-center gap-1 md:gap-2">
+          <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-indigo-500" />
           <span className="text-slate-600">Selezionata</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-slate-200" style={{backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(148, 163, 184, 0.3) 2px, rgba(148, 163, 184, 0.3) 4px)'}} />
+        <div className="flex items-center gap-1 md:gap-2">
+          <div className="w-3 h-3 md:w-4 md:h-4 rounded bg-slate-200" style={{backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(148, 163, 184, 0.3) 2px, rgba(148, 163, 184, 0.3) 4px)'}} />
           <span className="text-slate-600">Non attiva</span>
         </div>
       </div>
 
-      {/* Floor plan container - 6 vertical pairs in 2 rows of 3 */}
-      <div className="bg-slate-100 rounded-3xl p-8 relative">
+      {/* Floor plan container - responsive */}
+      <div className="bg-slate-100 rounded-2xl md:rounded-3xl p-4 md:p-8 relative overflow-hidden">
         {/* Entrance indicator - LEFT BOTTOM */}
-        <div className="absolute left-0 bottom-8 -translate-x-1/2 bg-blue-500 text-white text-xs px-3 py-2 rounded-full font-bold writing-mode-vertical">
+        <div className="absolute left-0 bottom-4 md:bottom-8 -translate-x-1/2 bg-blue-500 text-white text-[10px] md:text-xs px-2 md:px-3 py-1 md:py-2 rounded-full font-bold writing-mode-vertical">
           INGRESSO
         </div>
         
         {/* Windows indicator - RIGHT FULL HEIGHT */}
-        <div className="absolute right-0 top-4 bottom-4 translate-x-1/2 bg-sky-400 text-white text-xs px-2 rounded-full font-bold flex items-center justify-center writing-mode-vertical">
+        <div className="absolute right-0 top-2 md:top-4 bottom-2 md:bottom-4 translate-x-1/2 bg-sky-400 text-white text-[10px] md:text-xs px-1 md:px-2 rounded-full font-bold flex items-center justify-center writing-mode-vertical">
           FINESTRE
         </div>
 
         {/* Row 1: 3 vertical pairs (desks 1-2, 3-4, 5-6) */}
-        <div className="flex justify-center gap-8 mb-8">
+        <div className="flex justify-center gap-2 sm:gap-4 md:gap-8 mb-4 md:mb-8">
           {renderVerticalPair(1, 2)}
           {renderVerticalPair(3, 4)}
           {renderVerticalPair(5, 6)}
         </div>
 
         {/* Walking space indicator */}
-        <div className="text-center text-slate-400 text-sm mb-8 border-t border-b border-dashed border-slate-300 py-2">
+        <div className="text-center text-slate-400 text-xs md:text-sm mb-4 md:mb-8 border-t border-b border-dashed border-slate-300 py-1 md:py-2">
           Corridoio
         </div>
 
         {/* Row 2: 3 vertical pairs (desks 7-8, 9-10, 11-12) */}
-        <div className="flex justify-center gap-8">
+        <div className="flex justify-center gap-2 sm:gap-4 md:gap-8">
           {renderVerticalPair(7, 8)}
           {renderVerticalPair(9, 10)}
           {renderVerticalPair(11, 12)}
