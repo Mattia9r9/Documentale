@@ -48,7 +48,8 @@ Sistema di prenotazione scrivanie per coworking (12 scrivanie in 2 file da 6). L
 - 12 scrivanie in layout 2x6
 - Selezione range date
 - Mappa interattiva con stati (disponibile, occupata, tua, selezionata, non attiva)
-- Admin: blocco scrivanie, toggle disponibilità
+- Icona monitor visibile sulla mappa per le scrivanie con monitor
+- Admin: blocco scrivanie, toggle disponibilità, toggle monitor
 
 ### 3. Sala Riunioni
 - Calendario mensile con codice colore (libera/parziale/piena)
@@ -84,7 +85,7 @@ Sistema di prenotazione scrivanie per coworking (12 scrivanie in 2 file da 6). L
 
 ## Schema DB
 - `users`: {email, hashed_password, role, name}
-- `desks`: {desk_id, is_active}
+- `desks`: {desk_id, is_available, has_monitor}
 - `bookings`: {user_id, desk_id, start_date, end_date}
 - `meeting_bookings`: {user_id, date, start_hour, end_hour, title}
 - `parking_spots`: {spot_id, is_active}
